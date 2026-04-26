@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personalizing Diffusion Models - An Interactive Guide</title>
+<style>
+/* ── Reset & Base ─────────────────────────────────────────── */
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:#F5F0E8;color:#2D2B28;line-height:1.7;overflow-x:hidden}
+
+/* ── Typography ───────────────────────────────────────────── */
+h1{font-size:3rem;font-weight:800;letter-spacing:-1px;color:#1A1816}
+h2{font-size:2rem;font-weight:700;margin-bottom:1rem;letter-spacing:-0.5px;color:#1A1816}
+h3{font-size:1.35rem;font-weight:600;margin-bottom:0.7rem;color:#2D2B28}
+p{margin-bottom:1rem;color:#5C564E}
+a{color:#B5563C;text-decoration:none}
+a:hover{text-decoration:underline;color:#9A4530}
+code{background:#EDE6DA;padding:2px 6px;border-radius:4px;font-size:0.9em;color:#B5563C}
+
+/* ── Layout ───────────────────────────────────────────────── */
+.container{max-width:960px;margin:0 auto;padding:0 1.5rem}
+section{padding:5rem 0;border-bottom:1px solid #DDD5C8}
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.hero{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(135deg,#F5F0E8 0%,#EDE6DA 30%,#E8DFD1 60%,#F0EAE0 100%);position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;width:600px;height:600px;background:radial-gradient(circle,rgba(181,86,60,0.08) 0%,transparent 70%);top:-200px;right:-200px;border-radius:50%;animation:float 8s ease-in-out infinite}
+.hero::after{content:'';position:absolute;width:400px;height:400px;background:radial-gradient(circle,rgba(200,160,120,0.08) 0%,transparent 70%);bottom:-100px;left:-100px;border-radius:50%;animation:float 10s ease-in-out infinite reverse}
+@keyframes float{0%,100%{transform:translate(0,0)}50%{transform:translate(30px,-30px)}}
+.hero h1{font-size:3.5rem;background:linear-gradient(135deg,#B5563C,#C87A5A,#A04828);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:1.5rem;position:relative;z-index:1}
+.hero p{font-size:1.2rem;color:#7A7268;max-width:650px;position:relative;z-index:1}
+.hero .subtitle{margin-top:2rem;display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;position:relative;z-index:1}
+.hero .subtitle span{background:#FFFFFF;border:1px solid #DDD5C8;padding:0.4rem 1rem;border-radius:99px;font-size:0.85rem;color:#6B6560}
+.scroll-hint{position:absolute;bottom:2rem;animation:bounce 2s infinite;z-index:1;color:#B5563C;font-size:0.85rem}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+
+/* ── Nav ──────────────────────────────────────────────────── */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;backdrop-filter:blur(20px);background:rgba(245,240,232,0.9);border-bottom:1px solid #DDD5C8;padding:0.8rem 0;transition:transform 0.3s}
+nav .container{display:flex;justify-content:space-between;align-items:center}
+nav .logo{font-weight:700;font-size:1rem;color:#B5563C}
+nav .links{display:flex;gap:1.5rem}
+nav .links a{color:#7A7268;font-size:0.85rem;transition:color 0.2s}
+nav .links a:hover{color:#2D2B28;text-decoration:none}
+
+/* ── Cards ────────────────────────────────────────────────── */
+.method-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1.2rem;margin:2rem 0}
+.method-card{background:#FFFFFF;border:1px solid #DDD5C8;border-radius:12px;padding:1.5rem;transition:transform 0.3s,border-color 0.3s,box-shadow 0.3s;cursor:default}
+.method-card:hover{transform:translateY(-4px);border-color:#B5563C;box-shadow:0 8px 24px rgba(181,86,60,0.1)}
+.method-card .tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:0.7rem;font-weight:600;text-transform:uppercase;margin-bottom:0.8rem}
+.tag-full{background:#7c3aed15;color:#6D28D9;border:1px solid #7c3aed30}
+.tag-efficient{background:#2563eb15;color:#1D4ED8;border:1px solid #2563eb30}
+.tag-minimal{background:#05966915;color:#047857;border:1px solid #05966930}
+.tag-speed{background:#d9770615;color:#B45309;border:1px solid #d9770630}
+.tag-rl{background:#dc262615;color:#B91C1C;border:1px solid #dc262630}
+.tag-selective{background:#ea580c15;color:#C2410C;border:1px solid #ea580c30}
+.method-card h3{font-size:1.1rem;color:#2D2B28}
+.method-card p{font-size:0.85rem;color:#7A7268;margin-bottom:0}
+.method-card .stat{font-size:0.8rem;color:#9A948C;margin-top:0.6rem;border-top:1px solid #EDE6DA;padding-top:0.6rem}
+
+/* ── Architecture Diagrams ─────────────────────────────────── */
+.arch-section{background:#FFFFFF;border-radius:16px;padding:2rem;margin:2rem 0;border:1px solid #DDD5C8;overflow-x:auto;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+.arch-svg{width:100%;max-width:800px;margin:0 auto;display:block}
+.arch-svg .node{opacity:0;animation:fadeInNode 0.5s forwards}
+.arch-svg .frozen{fill:#DBEAFE;stroke:#3b82f6;stroke-width:2}
+.arch-svg .trained{fill:#EDE9FE;stroke:#7c3aed;stroke-width:2.5}
+.arch-svg .data{fill:#D1FAE5;stroke:#059669;stroke-width:1.5;stroke-dasharray:6 3}
+.arch-svg .neutral{fill:#F5F0E8;stroke:#9A948C;stroke-width:1.5}
+.arch-svg text{fill:#2D2B28;font-family:'Segoe UI',sans-serif;font-size:12px;text-anchor:middle;dominant-baseline:central}
+.arch-svg text.label-small{font-size:10px;fill:#7A7268}
+.arch-svg .arrow{stroke:#7A7268;stroke-width:2;fill:none;marker-end:url(#arrowhead)}
+.arch-svg .arrow-trained{stroke:#7c3aed}
+.arch-svg .arrow-data{stroke:#059669;stroke-dasharray:4 2}
+
+/* Animated data flow dots */
+.flow-dot{r:4;opacity:0.9}
+@keyframes flowRight{0%{offset-distance:0%}100%{offset-distance:100%}}
+.animate-flow{animation:flowRight 2s linear infinite}
+
+/* Pulse for trained nodes */
+@keyframes pulse{0%,100%{opacity:0.7}50%{opacity:1}}
+.pulse-trained{animation:pulse 2s ease-in-out infinite}
+
+@keyframes fadeInNode{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Tabs ─────────────────────────────────────────────────── */
+.tabs{display:flex;gap:0;border-radius:8px;overflow:hidden;margin:1.5rem 0;border:1px solid #DDD5C8}
+.tab-btn{flex:1;padding:0.8rem;text-align:center;background:#FFFFFF;border:none;color:#7A7268;cursor:pointer;font-size:0.85rem;font-weight:600;transition:all 0.3s}
+.tab-btn:hover{background:#EDE6DA;color:#2D2B28}
+.tab-btn.active{background:linear-gradient(135deg,#FEF3E2,#FDF0E5);color:#B5563C;border-bottom:2px solid #B5563C}
+.tab-content{display:none;animation:fadeIn 0.4s}
+.tab-content.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Equation box ─────────────────────────────────────────── */
+.equation{background:#FFFFFF;border-left:3px solid #B5563C;padding:1rem 1.5rem;margin:1.2rem 0;border-radius:0 8px 8px 0;font-family:'Courier New',monospace;font-size:0.9rem;overflow-x:auto;color:#3D3A36;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+
+/* ── Result grids ─────────────────────────────────────────── */
+.img-grid{display:grid;gap:0.8rem;margin:1.5rem 0}
+.img-grid-3{grid-template-columns:repeat(3,1fr)}
+.img-grid-4{grid-template-columns:repeat(4,1fr)}
+.img-grid img{width:100%;border-radius:8px;border:1px solid #DDD5C8;transition:transform 0.3s}
+.img-grid img:hover{transform:scale(1.05);z-index:2;position:relative}
+.img-grid .img-label{text-align:center;font-size:0.75rem;color:#9A948C;margin-top:0.3rem}
+
+/* ── Metrics table ────────────────────────────────────────── */
+table{width:100%;border-collapse:collapse;margin:1rem 0;font-size:0.88rem}
+th{background:#EDE6DA;padding:0.7rem 1rem;text-align:left;color:#4A4540;font-weight:600;border-bottom:2px solid #DDD5C8}
+td{padding:0.6rem 1rem;border-bottom:1px solid #EDE6DA;color:#3D3A36}
+tr:hover td{background:#FAF7F2}
+.best{color:#047857;font-weight:700}
+
+/* ── Comparison bar chart ─────────────────────────────────── */
+.bar-chart{margin:1.5rem 0}
+.bar-row{display:flex;align-items:center;margin-bottom:0.6rem}
+.bar-label{width:120px;font-size:0.82rem;color:#7A7268;flex-shrink:0}
+.bar-track{flex:1;height:24px;background:#EDE6DA;border-radius:4px;overflow:hidden;position:relative}
+.bar-fill{height:100%;border-radius:4px;transition:width 1.5s ease;position:relative;display:flex;align-items:center;padding-left:8px;font-size:0.7rem;font-weight:600;color:#fff}
+.bar-fill-purple{background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.bar-fill-blue{background:linear-gradient(90deg,#2563eb,#3b82f6)}
+.bar-fill-green{background:linear-gradient(90deg,#059669,#10b981)}
+
+/* ── Key insight callout ──────────────────────────────────── */
+.insight{background:linear-gradient(135deg,#FEF3E2,#FDF8F0);border:1px solid #E8D5BE;border-radius:12px;padding:1.5rem;margin:1.5rem 0;position:relative}
+.insight::before{content:'Key Insight';position:absolute;top:-10px;left:20px;background:#B5563C;color:#fff;padding:2px 12px;border-radius:99px;font-size:0.7rem;font-weight:700;text-transform:uppercase}
+.insight p{margin-bottom:0;color:#4A4540}
+
+/* ── Scroll animation ─────────────────────────────────────── */
+.reveal{opacity:0;transform:translateY(30px);transition:opacity 0.8s,transform 0.8s}
+.reveal.visible{opacity:1;transform:translateY(0)}
+
+/* ── Comparison spectrum ──────────────────────────────────── */
+.spectrum{position:relative;height:120px;margin:2rem 0;background:linear-gradient(90deg,#7c3aed10,#ea580c10,#2563eb10,#05966910);border-radius:12px;border:1px solid #DDD5C8;padding:1rem}
+.spectrum-line{position:absolute;top:40px;left:5%;right:5%;height:3px;background:linear-gradient(90deg,#7c3aed,#ea580c,#2563eb,#059669)}
+.spectrum-dot{position:absolute;top:32px;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.15)}
+.spectrum-label{position:absolute;top:65px;font-size:0.75rem;text-align:center;transform:translateX(-50%);color:#3D3A36}
+.spectrum-sublabel{position:absolute;top:82px;font-size:0.65rem;text-align:center;transform:translateX(-50%);color:#9A948C}
+
+/* ── Metric cards ─────────────────────────────────────────── */
+.metric-deep{background:#FFFFFF;border:1px solid #DDD5C8;border-radius:14px;padding:2rem;margin:1.5rem 0;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+.metric-deep h3{margin-bottom:0.5rem}
+.metric-deep .metric-header{display:flex;align-items:center;gap:1rem;margin-bottom:1rem}
+.metric-deep .metric-icon{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;flex-shrink:0}
+.metric-deep .metric-range{display:flex;gap:2rem;margin:1rem 0;flex-wrap:wrap}
+.metric-deep .range-item{flex:1;min-width:140px;background:#FAF7F2;border-radius:8px;padding:0.8rem 1rem;text-align:center}
+.metric-deep .range-item .val{font-size:1.3rem;font-weight:700;color:#2D2B28}
+.metric-deep .range-item .desc{font-size:0.75rem;color:#9A948C;margin-top:0.2rem}
+.metric-steps{display:flex;gap:0.5rem;margin:1rem 0;flex-wrap:wrap}
+.metric-steps .step{flex:1;min-width:120px;background:#FAF7F2;border-radius:8px;padding:0.8rem;text-align:center;position:relative}
+.metric-steps .step::after{content:'->'; position:absolute;right:-12px;top:50%;transform:translateY(-50%);color:#C4BAB0;font-size:1.2rem}
+.metric-steps .step:last-child::after{content:''}
+.metric-steps .step .step-num{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;margin-bottom:0.4rem}
+.metric-steps .step p{font-size:0.78rem;color:#5C564E;margin:0}
+
+/* ── Architecture detail panels ───────────────────────────── */
+.arch-detail{background:#FAF7F2;border-radius:12px;padding:1.5rem;margin:1rem 0;border:1px solid #EDE6DA}
+.arch-detail h4{color:#2D2B28;margin-bottom:0.5rem;font-size:1rem}
+.arch-detail .step-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin:1rem 0}
+.arch-detail .step-box{background:#FFFFFF;border-radius:10px;padding:1rem;border-left:3px solid #C4BAB0;transition:border-color 0.3s;box-shadow:0 1px 3px rgba(0,0,0,0.04)}
+.arch-detail .step-box:hover{border-left-color:#B5563C}
+.arch-detail .step-box .step-title{font-weight:700;font-size:0.9rem;color:#2D2B28;margin-bottom:0.3rem}
+.arch-detail .step-box p{font-size:0.82rem;color:#5C564E;margin:0}
+.arch-detail .step-box .step-icon{font-size:1.2rem;margin-bottom:0.4rem;color:#2D2B28}
+.why-box{background:linear-gradient(135deg,#FEF3E2,#FDF0E5);border:1px solid #E8D5BE;border-radius:10px;padding:1.2rem;margin:1rem 0}
+.why-box h4{color:#B5563C;font-size:0.9rem;margin-bottom:0.4rem}
+.why-box p{font-size:0.85rem;color:#5C564E;margin:0}
+
+/* ── Footer ───────────────────────────────────────────────── */
+footer{padding:3rem 0;text-align:center;color:#9A948C;font-size:0.85rem;border-top:1px solid #DDD5C8;background:#EDE6DA}
+footer a{color:#B5563C}
+
+/* ── Responsive ───────────────────────────────────────────── */
+@media(max-width:768px){
+    h1{font-size:2rem}h2{font-size:1.5rem}
+    .hero h1{font-size:2.2rem}
+    .img-grid-3{grid-template-columns:repeat(2,1fr)}
+    .img-grid-4{grid-template-columns:repeat(2,1fr)}
+    nav .links{gap:0.8rem}
+    nav .links a{font-size:0.75rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══ Nav ═══ -->
+<nav>
+<div class="container">
+    <div class="logo">Diffusion Personalization</div>
+    <div class="links">
+        <a href="#overview">Overview</a>
+        <a href="#metrics">Metrics</a>
+        <a href="#methods">Methods</a>
+        <a href="#architectures">Architectures</a>
+        <a href="#experiments">Experiments</a>
+        <a href="#results">Results</a>
+        <a href="#comparison">Comparison</a>
+    </div>
+</div>
+</nav>
+
+<!-- ═══ Hero ═══ -->
+<section class="hero">
+    <h1>Personalizing Diffusion Models</h1>
+    <p>An interactive guide to six methods for teaching text-to-image models new concepts &mdash; from full fine-tuning to embedding optimization, consistency distillation, and reinforcement learning.</p>
+    <p style="font-size:0.95rem;color:#7A7268;margin-top:0.5rem;position:relative;z-index:1">Independent study by <strong style="color:#2D2B28">Meghana Nanuvala</strong> under the guidance of <a href="https://luddy.indianapolis.iu.edu/people/mohammad-al-hasan.html" target="_blank" style="font-weight:600">Professor Mohammad Al Hasan</a> &middot; Indiana University</p>
+    <div class="subtitle">
+        <span>Stable Diffusion v1.5</span>
+        <span>HuggingFace Diffusers</span>
+        <span>NVIDIA H100</span>
+        <span>IU Quartz HPC</span>
+    </div>
+    <div class="scroll-hint">Scroll to explore &darr;</div>
+</section>
+
+<!-- ═══ Overview ═══ -->
+<section id="overview">
+<div class="container">
+    <h2 class="reveal">The Personalization Problem</h2>
+    <p class="reveal">Diffusion models like Stable Diffusion can generate stunning images from text prompts. But what if you want them to generate images of <em>your specific dog</em>, in <em>your favorite art style</em>, or capturing <em>your unique concept</em>? That's the personalization problem: adapting a general-purpose model to faithfully reproduce specific subjects, styles, or concepts from just 3&ndash;5 reference images.</p>
+    <p class="reveal">The challenge is finding the right balance &mdash; the model must learn the new concept without forgetting everything else it knows. Different methods make different trade-offs between <strong>fidelity</strong> (how well it captures the concept), <strong>efficiency</strong> (how much compute and storage it needs), and <strong>flexibility</strong> (how easily it can be shared and combined).</p>
+
+    <h3 class="reveal" style="margin-top:2rem">Five Approaches, One Goal</h3>
+    <div class="method-cards">
+        <div class="method-card reveal">
+            <span class="tag tag-full">Full Fine-Tuning</span>
+            <h3>DreamBooth</h3>
+            <p>Fine-tunes the entire U-Net (~860M params) to bind your subject to a rare token like "sks".</p>
+            <div class="stat">~3.4 GB &bull; Highest fidelity &bull; 400 steps</div>
+        </div>
+        <div class="method-card reveal">
+            <span class="tag tag-efficient">Parameter-Efficient</span>
+            <h3>LoRA</h3>
+            <p>Injects small trainable matrices into frozen attention layers. Merges at inference with zero overhead.</p>
+            <div class="stat">~3 MB &bull; Great for styles &bull; 15k steps</div>
+        </div>
+        <div class="method-card reveal">
+            <span class="tag tag-minimal">Minimal Footprint</span>
+            <h3>Textual Inversion</h3>
+            <p>Learns just a text embedding vector for a new pseudo-token. The entire model stays frozen.</p>
+            <div class="stat">~3-24 KB &bull; Lightest method &bull; 800 steps</div>
+        </div>
+        <div class="method-card reveal">
+            <span class="tag tag-speed">Speed</span>
+            <h3>LCM Distillation</h3>
+            <p>Distills the model into a student that generates in 1&ndash;4 steps instead of 20&ndash;50.</p>
+            <div class="stat">~4x faster inference &bull; In progress</div>
+        </div>
+        <div class="method-card reveal">
+            <span class="tag tag-selective">Selective Fine-Tuning</span>
+            <h3>Custom Diffusion</h3>
+            <p>Trains only cross-attention K &amp; V projections + a modifier token. Supports multi-concept composition.</p>
+            <div class="stat">~75 MB &bull; Multi-concept &bull; In progress</div>
+        </div>
+        <div class="method-card reveal">
+            <span class="tag tag-rl">Reinforcement Learning</span>
+            <h3>DDPO</h3>
+            <p>Treats denoising as an MDP and uses PPO to optimize arbitrary reward functions.</p>
+            <div class="stat">Custom rewards &bull; In progress</div>
+        </div>
+    </div>
+</div>
+</section>
+
+<!-- ═══ Metrics Deep Dive ═══ -->
+<section id="metrics">
+<div class="container">
+    <h2 class="reveal">Evaluation Metrics &mdash; How Do I Measure Success?</h2>
+    <p class="reveal">Before comparing methods, it is important to understand <em>what is being measured</em>. Personalization quality isn't a single number &mdash; it has multiple dimensions. A generated image of "your dog on the beach" needs to (1) actually show a beach scene, (2) look like your specific dog, and (3) preserve the dog's structural identity (shape, pose, features). No single metric captures all three, so I use three complementary metrics that together give a complete picture.</p>
+
+    <!-- CLIP-T -->
+    <div class="metric-deep reveal">
+        <div class="metric-header">
+            <div class="metric-icon" style="background:#3b82f620;border:1px solid #3b82f640;color:#2563EB">T</div>
+            <div>
+                <h3 style="color:#2563EB">CLIP-T &mdash; Text-Image Alignment</h3>
+                <p style="margin:0;font-size:0.9rem;color:#8888a8"><strong>Question it answers:</strong> "Does the generated image match what the prompt asked for?"</p>
+            </div>
+        </div>
+        <p>CLIP-T measures how well the generated image aligns with the <em>text prompt</em>. It uses OpenAI's CLIP model, which was trained on 400 million image-text pairs to understand the relationship between images and natural language. CLIP encodes both text and images into the same embedding space, so their similarity can be directly measured.</p>
+        <p><strong>How it works step-by-step:</strong></p>
+        <div class="metric-steps">
+            <div class="step">
+                <div class="step-num" style="background:#3b82f630;color:#2563EB">1</div>
+                <p>Encode the text prompt through CLIP's text encoder to get a text embedding vector</p>
+            </div>
+            <div class="step">
+                <div class="step-num" style="background:#3b82f630;color:#2563EB">2</div>
+                <p>Encode the generated image through CLIP's image encoder to get an image embedding vector</p>
+            </div>
+            <div class="step">
+                <div class="step-num" style="background:#3b82f630;color:#2563EB">3</div>
+                <p>Compute cosine similarity between the two vectors (range: -1 to 1)</p>
+            </div>
+        </div>
+
+        <div class="equation">
+            CLIP-T = cos(E<sub>text</sub>(prompt), E<sub>image</sub>(generated)) = (e<sub>t</sub> &middot; e<sub>i</sub>) / (||e<sub>t</sub>|| &middot; ||e<sub>i</sub>||)
+        </div>
+
+        <div class="metric-range">
+            <div class="range-item"><div class="val" style="color:#ef4444">0.15-0.20</div><div class="desc">Poor &mdash; image doesn't match prompt</div></div>
+            <div class="range-item"><div class="val" style="color:#B45309">0.20-0.27</div><div class="desc">Moderate &mdash; partially matches</div></div>
+            <div class="range-item"><div class="val" style="color:#059669">0.27-0.35</div><div class="desc">Good &mdash; strong text alignment</div></div>
+        </div>
+
+        <div class="why-box">
+            <h4>Why is this important?</h4>
+            <p>A personalized model that can only reproduce the training images verbatim isn't useful. CLIP-T tells us if the model can <em>compose</em> &mdash; placing your subject into new scenes described by text. If you ask for "sks dog wearing a spacesuit" and get a generic dog, CLIP-T will be high but the personalization failed. If you get your specific dog but not in a spacesuit, CLIP-T drops. Both components matter.</p>
+        </div>
+    </div>
+
+    <!-- CLIP-I -->
+    <div class="metric-deep reveal">
+        <div class="metric-header">
+            <div class="metric-icon" style="background:#a855f720;border:1px solid #a855f740;color:#7C3AED">I</div>
+            <div>
+                <h3 style="color:#7C3AED">CLIP-I &mdash; Image-Image Similarity</h3>
+                <p style="margin:0;font-size:0.9rem;color:#8888a8"><strong>Question it answers:</strong> "Does the generated image look visually similar to the reference photos?"</p>
+            </div>
+        </div>
+        <p>CLIP-I measures the visual similarity between the generated image and the original reference images of your subject. Unlike CLIP-T which compares text-to-image, CLIP-I compares <em>image-to-image</em> &mdash; both are passed through CLIP's image encoder, and their closeness in the shared embedding space is measured.</p>
+        <p><strong>How it works step-by-step:</strong></p>
+        <div class="metric-steps">
+            <div class="step">
+                <div class="step-num" style="background:#a855f730;color:#7C3AED">1</div>
+                <p>Encode each reference image through CLIP's image encoder</p>
+            </div>
+            <div class="step">
+                <div class="step-num" style="background:#a855f730;color:#7C3AED">2</div>
+                <p>Encode the generated image through the same image encoder</p>
+            </div>
+            <div class="step">
+                <div class="step-num" style="background:#a855f730;color:#7C3AED">3</div>
+                <p>Compute cosine similarity between generated and each reference, then average</p>
+            </div>
+        </div>
+
+        <div class="equation">
+            CLIP-I = (1/N) &sum;<sub>i</sub> cos(E<sub>image</sub>(generated), E<sub>image</sub>(reference<sub>i</sub>))
+        </div>
+
+        <div class="metric-range">
+            <div class="range-item"><div class="val" style="color:#ef4444">&lt;0.75</div><div class="desc">Poor &mdash; doesn't resemble subject</div></div>
+            <div class="range-item"><div class="val" style="color:#B45309">0.75-0.85</div><div class="desc">Good &mdash; recognizable similarity</div></div>
+            <div class="range-item"><div class="val" style="color:#059669">0.85-0.95</div><div class="desc">Excellent &mdash; strong visual match</div></div>
+        </div>
+
+        <div class="why-box">
+            <h4>Why is this important?</h4>
+            <p>CLIP-I captures the high-level "visual gestalt" &mdash; color palette, texture patterns, and overall appearance. It's good at catching whether the generated image <em>looks like</em> the subject at a glance. However, CLIP was trained for semantic understanding, not fine-grained identity &mdash; it might give high scores to two different golden retrievers. That's why DINO-I is also needed.</p>
+        </div>
+    </div>
+
+    <!-- DINO-I -->
+    <div class="metric-deep reveal">
+        <div class="metric-header">
+            <div class="metric-icon" style="background:#10b98120;border:1px solid #10b98140;color:#059669">D</div>
+            <div>
+                <h3 style="color:#059669">DINO-I &mdash; Structural / Identity Similarity</h3>
+                <p style="margin:0;font-size:0.9rem;color:#8888a8"><strong>Question it answers:</strong> "Is this the <em>same</em> subject, not just a similar-looking one?"</p>
+            </div>
+        </div>
+        <p>DINO-I uses DINOv2 (ViT-S/14) &mdash; a vision transformer trained with self-supervised learning on images only (no text). Unlike CLIP, which aligns images with language, DINOv2 learns purely visual features through self-distillation. This makes it exceptionally sensitive to <strong>structural details</strong>: specific shapes, poses, ear positions, fur patterns &mdash; the things that distinguish <em>your</em> dog from other dogs of the same breed.</p>
+        <p><strong>How it works step-by-step:</strong></p>
+        <div class="metric-steps">
+            <div class="step">
+                <div class="step-num" style="background:#10b98130;color:#059669">1</div>
+                <p>Extract DINOv2 CLS token features from the generated image</p>
+            </div>
+            <div class="step">
+                <div class="step-num" style="background:#10b98130;color:#059669">2</div>
+                <p>Extract DINOv2 CLS token features from each reference image</p>
+            </div>
+            <div class="step">
+                <div class="step-num" style="background:#10b98130;color:#059669">3</div>
+                <p>Compute cosine similarity &mdash; sensitive to shape, pose, and fine-grained identity</p>
+            </div>
+        </div>
+
+        <div class="equation">
+            DINO-I = (1/N) &sum;<sub>i</sub> cos(DINO(generated), DINO(reference<sub>i</sub>))
+        </div>
+
+        <div class="metric-range">
+            <div class="range-item"><div class="val" style="color:#ef4444">&lt;0.45</div><div class="desc">Poor &mdash; wrong identity/structure</div></div>
+            <div class="range-item"><div class="val" style="color:#B45309">0.45-0.65</div><div class="desc">Moderate &mdash; partial identity match</div></div>
+            <div class="range-item"><div class="val" style="color:#059669">0.65-0.80</div><div class="desc">Good &mdash; clear identity preservation</div></div>
+        </div>
+
+        <div class="why-box">
+            <h4>Why is this important?</h4>
+            <p>DINO-I is the most demanding metric. CLIP-I might give a high score to any similar-looking dog, but DINO-I drops sharply if the structural identity changes &mdash; wrong ear shape, different face markings, altered body proportions. When DreamBooth's DINO-I dropped from 0.588 to 0.462 at &lambda;=1.0, it meant the model was generating <em>generic dogs</em> that happened to look dog-like, not the specific subject. DINO-I caught what CLIP-I (0.800) might have obscured.</p>
+        </div>
+    </div>
+
+    <!-- Why all three together -->
+    <div class="insight reveal">
+        <p><strong>Why all three?</strong> Each metric has a blind spot. CLIP-T doesn't care about subject identity (any dog in a bucket scores high). CLIP-I captures visual similarity but can be fooled by similar-looking subjects. DINO-I is strict on identity but doesn't evaluate prompt adherence. Together, they form a triangle: <span style="color:#2563EB">text alignment</span> + <span style="color:#7C3AED">visual similarity</span> + <span style="color:#059669">structural identity</span> = comprehensive evaluation.</p>
+    </div>
+
+    <!-- Animated metric diagram -->
+    <div class="arch-section reveal">
+        <svg class="arch-svg" viewBox="0 0 800 320" xmlns="http://www.w3.org/2000/svg">
+            <!-- Generated Image (center) -->
+            <rect x="310" y="20" width="180" height="55" rx="10" fill="#D1FAE5" stroke="#059669" stroke-width="2"/>
+            <text x="400" y="42" fill="#059669" font-size="13" text-anchor="middle" font-weight="bold">Generated Image</text>
+            <text x="400" y="60" fill="#047857" font-size="10" text-anchor="middle">"sks dog on the beach"</text>
+
+            <!-- CLIP-T path (left) -->
+            <rect x="20" y="120" width="160" height="50" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+            <text x="100" y="142" fill="#2563EB" font-size="12" text-anchor="middle" font-weight="bold">CLIP Text Encoder</text>
+            <text x="100" y="157" fill="#1D4ED8" font-size="10" text-anchor="middle">prompt → embedding</text>
+
+            <rect x="20" y="200" width="160" height="50" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2"/>
+            <text x="100" y="222" fill="#2563EB" font-size="12" text-anchor="middle" font-weight="bold">CLIP Image Encoder</text>
+            <text x="100" y="237" fill="#1D4ED8" font-size="10" text-anchor="middle">generated → embedding</text>
+
+            <rect x="45" y="275" width="110" height="35" rx="6" fill="#3b82f620" stroke="#2563EB"/>
+            <text x="100" y="296" fill="#2563EB" font-size="11" text-anchor="middle" font-weight="bold">CLIP-T Score</text>
+
+            <line x1="100" y1="170" x2="100" y2="200" stroke="#3b82f680" stroke-width="1.5"/>
+            <line x1="100" y1="250" x2="100" y2="275" stroke="#3b82f680" stroke-width="1.5"/>
+            <path d="M310,55 Q200,90 100,120" fill="none" stroke="#3b82f650" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+            <circle fill="#2563EB" r="3" opacity="0.8">
+                <animateMotion dur="2s" repeatCount="indefinite" path="M400,55 Q200,90 100,120 L100,200 L100,275"/>
+            </circle>
+
+            <!-- CLIP-I path (center) -->
+            <rect x="280" y="130" width="120" height="40" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+            <text x="340" y="154" fill="#7C3AED" font-size="11" text-anchor="middle" font-weight="bold">CLIP Image Enc</text>
+
+            <rect x="420" y="130" width="120" height="40" rx="8" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+            <text x="480" y="154" fill="#7C3AED" font-size="11" text-anchor="middle" font-weight="bold">CLIP Image Enc</text>
+
+            <text x="340" y="120" fill="#7A7268" font-size="9" text-anchor="middle">generated</text>
+            <text x="480" y="120" fill="#7A7268" font-size="9" text-anchor="middle">reference</text>
+
+            <rect x="365" y="195" width="90" height="35" rx="6" fill="#a855f720" stroke="#7C3AED"/>
+            <text x="410" y="217" fill="#7C3AED" font-size="11" text-anchor="middle" font-weight="bold">CLIP-I Score</text>
+
+            <line x1="340" y1="170" x2="390" y2="195" stroke="#a855f780" stroke-width="1.5"/>
+            <line x1="480" y1="170" x2="430" y2="195" stroke="#a855f780" stroke-width="1.5"/>
+
+            <circle fill="#7C3AED" r="3" opacity="0.8">
+                <animateMotion dur="2.5s" repeatCount="indefinite" path="M400,55 L340,130 L340,170 L410,195"/>
+            </circle>
+
+            <!-- DINO-I path (right) -->
+            <rect x="610" y="120" width="170" height="50" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="2"/>
+            <text x="695" y="140" fill="#059669" font-size="12" text-anchor="middle" font-weight="bold">DINOv2 (ViT-S/14)</text>
+            <text x="695" y="157" fill="#047857" font-size="10" text-anchor="middle">self-supervised features</text>
+
+            <rect x="610" y="200" width="170" height="50" rx="8" fill="#D1FAE5" stroke="#059669" stroke-width="2"/>
+            <text x="695" y="220" fill="#059669" font-size="12" text-anchor="middle" font-weight="bold">DINOv2 (ViT-S/14)</text>
+            <text x="695" y="237" fill="#047857" font-size="10" text-anchor="middle">reference features</text>
+
+            <rect x="640" y="275" width="110" height="35" rx="6" fill="#10b98120" stroke="#059669"/>
+            <text x="695" y="296" fill="#059669" font-size="11" text-anchor="middle" font-weight="bold">DINO-I Score</text>
+
+            <line x1="695" y1="170" x2="695" y2="200" stroke="#10b98180" stroke-width="1.5"/>
+            <line x1="695" y1="250" x2="695" y2="275" stroke="#10b98180" stroke-width="1.5"/>
+            <path d="M490,55 Q600,90 695,120" fill="none" stroke="#10b98150" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+            <circle fill="#059669" r="3" opacity="0.8">
+                <animateMotion dur="2.5s" repeatCount="indefinite" begin="0.3s" path="M400,55 Q600,90 695,120 L695,200 L695,275"/>
+            </circle>
+
+            <!-- Labels -->
+            <text x="100" y="105" fill="#2563EB" font-size="10" text-anchor="middle" font-weight="bold">Text-Image Alignment</text>
+            <text x="410" y="105" fill="#7C3AED" font-size="10" text-anchor="middle" font-weight="bold">Visual Similarity</text>
+            <text x="695" y="105" fill="#059669" font-size="10" text-anchor="middle" font-weight="bold">Structural Identity</text>
+        </svg>
+    </div>
+
+</div>
+</section>
+
+<!-- ═══ Methods ═══ -->
+<section id="methods">
+<div class="container">
+    <h2 class="reveal">How Each Method Works</h2>
+    <p class="reveal">Click each tab to dive into the core idea, training objective, and what makes each method unique.</p>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('db')">DreamBooth</button>
+        <button class="tab-btn" onclick="showTab('lora')">LoRA</button>
+        <button class="tab-btn" onclick="showTab('ti')">Textual Inv.</button>
+        <button class="tab-btn" onclick="showTab('lcm')">LCM</button>
+        <button class="tab-btn" onclick="showTab('cd')">Custom Diffusion</button>
+        <button class="tab-btn" onclick="showTab('ddpo')">DDPO</button>
+    </div>
+
+    <!-- DreamBooth -->
+    <div id="tab-db" class="tab-content active">
+        <h3>DreamBooth &mdash; Fine-Tuning the Entire Model</h3>
+        <p>DreamBooth (Ruiz et al., CVPR 2023) takes the most direct approach: it fine-tunes <strong>all ~860M parameters</strong> of the U-Net denoiser. You provide 3&ndash;5 images of your subject and bind them to a rare identifier token like <code>"sks"</code>. After training, prompting with <code>"a photo of sks dog on the beach"</code> generates your specific dog in that scene.</p>
+        <p>The key innovation is the <strong>prior-preservation loss</strong> &mdash; during training, the model simultaneously generates generic class images (e.g., random dogs) and ensures it doesn't forget what a "dog" looks like in general. This prevents <em>language drift</em>, where fine-tuning makes the model associate "dog" exclusively with your specific dog.</p>
+        <div class="equation">
+            L = E[||&epsilon; - &epsilon;<sub>&theta;</sub>(&alpha;<sub>t</sub>x + &sigma;<sub>t</sub>&epsilon;, c<sub>inst</sub>)||&sup2;] + &lambda; &middot; E[||&epsilon; - &epsilon;<sub>&theta;</sub>(&alpha;<sub>t</sub>x<sub>pr</sub> + &sigma;<sub>t</sub>&epsilon;, c<sub>pr</sub>)||&sup2;]<br>
+            <span style="color:#7A7268">&nbsp;&nbsp;Instance loss (learn your subject) &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; Prior loss (don't forget the class)</span>
+        </div>
+
+        <div class="arch-detail">
+            <h4>Architecture Deep Dive: What Happens During Training</h4>
+            <div class="step-grid">
+                <div class="step-box">
+                    <div class="step-icon">1. Collect Reference Images</div>
+                    <p>Gather 3&ndash;5 photos of your subject. These are your "instance" images &mdash; the ground truth the model will learn from. Quality matters more than quantity.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">2. Bind to Rare Token</div>
+                    <p>Choose a rare identifier like <code>"sks"</code>. The prompt becomes <code>"a photo of sks dog"</code>. The rarity avoids colliding with existing vocabulary the model already knows.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">3. Generate Class Images</div>
+                    <p>Before training, the <em>original</em> model generates ~100 generic class images (e.g., "a photo of a dog"). These serve as the "memory" of what the class should look like.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">4. Dual-Path Training</div>
+                    <p>Each training step runs two forward passes: one with your subject (instance path) and one with a generic class image (prior path). The U-Net learns your subject while the prior path prevents forgetting.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">5. Full U-Net Update</div>
+                    <p>Gradients flow through the <strong>entire</strong> U-Net &mdash; all ~860M parameters in the encoder, middle block, decoder, and attention layers. This is why DreamBooth achieves the highest fidelity but also the largest checkpoint.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">6. Noise Prediction</div>
+                    <p>Like standard diffusion training, the model learns to predict the noise &epsilon; added to the image at each timestep. The CLIP text encoder conditions this prediction on the prompt embedding.</p>
+                </div>
+            </div>
+            <div class="why-box">
+                <h4>Why does prior preservation matter?</h4>
+                <p>Without it, after seeing just 3 dog photos, the model "forgets" what dogs in general look like. The word "dog" becomes synonymous with your specific dog. With the prior loss weighted by &lambda;, the model maintains a balance: <code>"sks dog"</code> = your dog, <code>"a dog"</code> = any dog. My experiments show &lambda;=1.0 goes too far the other way &mdash; the prior loss dominates and suppresses the subject's unique features (DINO-I dropped 27%).</p>
+            </div>
+        </div>
+
+        <div class="insight">
+            <p>The &lambda; parameter is critical: too low and the model overfits to your subject; too high and it over-regularizes, suppressing subject-specific features. My experiments show &lambda; &isin; [0.50, 0.75] is the sweet spot.</p>
+        </div>
+    </div>
+
+    <!-- LoRA -->
+    <div id="tab-lora" class="tab-content">
+        <h3>LoRA &mdash; Low-Rank Adaptation</h3>
+        <p>LoRA (Hu et al., ICLR 2022) takes a smarter approach: instead of updating all 860M weights, it <strong>freezes</strong> the pre-trained model and injects tiny trainable "adapter" matrices into each attention layer. These adapters are low-rank decompositions &mdash; two small matrices A and B whose product approximates the change needed.</p>
+        <p>The beauty of LoRA is at inference time: the adapter matrices can be <strong>merged</strong> directly into the original weights (W' = W + BA), so there's literally zero additional latency. You get a ~3 MB file instead of a ~3.4 GB checkpoint, and you can swap adapters in and out.</p>
+        <div class="equation">
+            h = Wx + BAx &nbsp;&nbsp; where W is frozen (d&times;k), A is (r&times;k), B is (d&times;r)<br>
+            <span style="color:#7A7268">&nbsp;&nbsp;rank 4: ~1.6M params (0.2%) &nbsp;|&nbsp; rank 8: ~3.2M (0.4%) &nbsp;|&nbsp; rank 16: ~6.4M (0.7%)</span>
+        </div>
+
+        <div class="arch-detail">
+            <h4>Architecture Deep Dive: Low-Rank Decomposition in Attention</h4>
+            <div class="step-grid">
+                <div class="step-box">
+                    <div class="step-icon">1. Freeze Everything</div>
+                    <p>The original U-Net weights W are completely frozen &mdash; no gradients flow through them. This preserves all the knowledge the base model learned during pre-training on billions of images.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">2. Inject Adapter Pairs</div>
+                    <p>For each attention layer's Q, K, V, and output projections, insert a parallel path: a "down-projection" matrix A (r&times;k, compresses to rank r) and an "up-projection" matrix B (d&times;r, expands back). Only A and B are trainable.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">3. Parallel Forward Pass</div>
+                    <p>During inference, input x flows through <em>both</em> paths: the frozen Wx and the adapter BAx. The outputs are summed: h = Wx + BAx. The adapter path is a "correction" to the original computation.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">4. Why "Low-Rank"?</div>
+                    <p>The key insight: the change &Delta;W needed for fine-tuning has much lower rank than the full weight matrix. For d=k=768 and r=4, a full update needs 589,824 params per layer; LoRA needs only 6,144 &mdash; a <strong>96x reduction</strong>.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">5. Merge at Inference</div>
+                    <p>After training, compute W' = W + BA and replace the original weights. The adapter paths are eliminated entirely &mdash; the model architecture is identical to the original, just with modified weights. <strong>Zero latency overhead.</strong></p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">6. Composability</div>
+                    <p>Because adapters are additive (W + BA), you can combine multiple LoRAs: W + B<sub>1</sub>A<sub>1</sub> + B<sub>2</sub>A<sub>2</sub>. Mix a "Naruto style" LoRA with a "watercolor" LoRA. This is impossible with DreamBooth.</p>
+                </div>
+            </div>
+            <div class="why-box">
+                <h4>What does rank r actually control?</h4>
+                <p>Rank r determines the adapter's <em>expressiveness</em> &mdash; how complex a modification it can represent. Think of it as resolution: rank 4 can capture broad style changes (color palettes, line styles), while rank 16 can represent finer adjustments. But more capacity means more risk of overfitting &mdash; my rank 16 experiments collapsed because the adapter memorized training data noise rather than learning generalizable style features.</p>
+            </div>
+        </div>
+
+        <div class="insight">
+            <p>Higher rank doesn't always mean better! My experiments show rank 16 caused <em>mode collapse</em> (black outputs) at 15k training steps, while rank 4 produced the best results. The effective dimensionality of the style manifold was lower than expected.</p>
+        </div>
+    </div>
+
+    <!-- Textual Inversion -->
+    <div id="tab-ti" class="tab-content">
+        <h3>Textual Inversion &mdash; Teaching Through Words</h3>
+        <p>Textual Inversion (Gal et al., ICLR 2023) is the most minimalist approach. Instead of changing any model weights, it learns a <strong>new word</strong> &mdash; specifically, a new embedding vector v* for a pseudo-token like <code>&lt;sks-cat&gt;</code>. The entire U-Net and text encoder stay completely frozen.</p>
+        <p>With multiple vectors, the pseudo-token expands to [v<sub>1</sub>, v<sub>2</sub>, ..., v<sub>N</sub>], giving a richer representation. Even at 8 vectors, you're only training 6,144 parameters (~24 KB) &mdash; orders of magnitude less than LoRA or DreamBooth.</p>
+        <div class="equation">
+            v* = argmin<sub>v</sub> E[||&epsilon; - &epsilon;<sub>&theta;</sub>(&alpha;<sub>t</sub>x + &sigma;<sub>t</sub>&epsilon;, c<sub>&theta;</sub>(prompt with v))||&sup2;]<br>
+            <span style="color:#7A7268">&nbsp;&nbsp;Only v* gets gradients &mdash; all 983M model parameters stay frozen</span>
+        </div>
+
+        <div class="arch-detail">
+            <h4>Architecture Deep Dive: How a Single Embedding Captures a Concept</h4>
+            <div class="step-grid">
+                <div class="step-box">
+                    <div class="step-icon">1. Add Token to Vocabulary</div>
+                    <p>A new pseudo-token <code>&lt;sks-cat&gt;</code> is added to the CLIP tokenizer's vocabulary. Its embedding is initialized randomly or from a similar word (e.g., "cat"). This embedding lives in the 768-dimensional CLIP embedding space.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">2. Freeze Everything Else</div>
+                    <p>The CLIP text encoder (~123M params) and the entire U-Net (~860M params) are frozen. <strong>Only the embedding vector(s)</strong> for the new token receive gradients. That's 768 params for 1 vector &mdash; literally 0.00008% of the model.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">3. Forward Through Frozen Pipeline</div>
+                    <p>During training, the prompt "a photo of &lt;sks-cat&gt;" is tokenized, the new embedding is looked up, and the entire sequence passes through the frozen CLIP encoder and U-Net. The denoising loss is computed normally.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">4. Backward to Embedding Only</div>
+                    <p>Gradients from the denoising loss propagate back through the frozen U-Net, through the frozen text encoder, all the way to the embedding lookup table. But only the new token's entry gets updated &mdash; all other embeddings are frozen too.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">5. Multi-Vector Expansion</div>
+                    <p>With N vectors, the token expands to N consecutive embeddings [v<sub>1</sub>,...,v<sub>N</sub>] in the sequence. This is like giving the model N "words" to describe your concept instead of one. 4 vectors = 3,072 params (~12 KB).</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">6. Use in Any Prompt</div>
+                    <p>The learned embedding works in any prompt: "a painting of &lt;sks-cat&gt; in space", "&lt;sks-cat&gt; as a cartoon". The frozen model handles composition; the embedding just tells it <em>what</em> the subject looks like.</p>
+                </div>
+            </div>
+            <div class="why-box">
+                <h4>Why does this work at all with so few parameters?</h4>
+                <p>The frozen model already "knows" about cats, textures, lighting, and composition. All Textual Inversion needs to do is find the right point in the text embedding space that <em>describes your specific cat</em> to the existing model. It's not learning to generate &mdash; it's learning to <em>describe</em>. The frozen model is an incredibly strong regularizer: it can't overfit because there's nothing to overfit <em>with</em>. This is why TI with 4 vectors (3,072 params) achieved higher CLIP-I (0.857) than DreamBooth's 860M params (0.845).</p>
+            </div>
+        </div>
+
+        <div class="insight">
+            <p>Despite being ~140,000x more parameter-efficient than DreamBooth, Textual Inversion with 4 vectors achieves the <em>highest</em> CLIP-I score (0.857) across all my experiments! The frozen model acts as a strong regularizer.</p>
+        </div>
+    </div>
+
+    <!-- LCM -->
+    <div id="tab-lcm" class="tab-content">
+        <h3>Latent Consistency Distillation</h3>
+        <p>LCM (Luo et al., 2023) tackles a different problem: <strong>speed</strong>. Standard diffusion needs 20&ndash;50 denoising steps to generate an image. LCM distills the model into a student that can do it in 1&ndash;4 steps &mdash; a 5&ndash;50x speedup.</p>
+        <p>The idea is elegant: treat the multi-step denoising as solving an ODE, then train the student to predict the ODE solution <em>directly</em>. The consistency constraint ensures predictions at different points along the ODE trajectory all map to the same clean output.</p>
+        <div class="equation">
+            L<sub>LCD</sub> = E[d(f<sub>&theta;</sub>(z<sub>t<sub>n+1</sub></sub>, t<sub>n+1</sub>, c), f<sub>&theta;-</sub>(z&#770;<sub>t<sub>n</sub></sub><sup>&phi;</sup>, t<sub>n</sub>, c))]<br>
+            <span style="color:#7A7268">&nbsp;&nbsp;Student output at t<sub>n+1</sub> must be consistent with EMA target at t<sub>n</sub></span>
+        </div>
+
+        <div class="arch-detail">
+            <h4>Architecture Deep Dive: From Multi-Step ODE to One-Step Prediction</h4>
+            <div class="step-grid">
+                <div class="step-box">
+                    <div class="step-icon">1. Teacher Provides Trajectory</div>
+                    <p>The pre-trained SD v1.5 model acts as a "teacher." Given a noisy latent z<sub>t(n+1)</sub>, the teacher uses one ODE solver step to produce an estimate z&#770;<sub>t(n)</sub> &mdash; what the latent should look like one step closer to clean.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">2. Student Learns Shortcuts</div>
+                    <p>The student model takes the <em>same</em> noisy input but tries to predict the final clean output directly. It's learning to skip the intermediate steps the teacher would need.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">3. EMA Target for Stability</div>
+                    <p>An exponential moving average (EMA) of the student acts as the target model. The student's prediction at t<sub>n+1</sub> must be <em>consistent</em> with the EMA target's prediction at t<sub>n</sub>. This self-consistency is the key constraint.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">4. 1-4 Steps at Inference</div>
+                    <p>After distillation, the student can generate images in just 1&ndash;4 denoising steps instead of the teacher's 20&ndash;50. This enables real-time generation and interactive editing applications.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="insight">
+            <p>Both L2 and Huber loss variants achieve comparable CLIP-T scores (~0.25) with a ~27&times; latency reduction (108ms vs. 2,913ms for DreamBooth). L2 shows slightly higher variance across prompts (0.191&ndash;0.293) compared to Huber (0.232&ndash;0.266), while the choice of loss function does not significantly affect text-image alignment.</p>
+        </div>
+    </div>
+
+    <!-- Custom Diffusion -->
+    <div id="tab-cd" class="tab-content">
+        <h3>Custom Diffusion &mdash; Selective Cross-Attention Fine-Tuning</h3>
+        <p>Custom Diffusion (Kumari et al., CVPR 2023) finds a middle ground between DreamBooth's full fine-tuning and Textual Inversion's embedding-only approach. It trains only the <strong>key (K) and value (V) projection matrices</strong> in the U-Net's cross-attention layers &mdash; the layers where text conditioning meets visual features. Additionally, it learns a <strong>modifier token</strong> embedding (like <code>&lt;V1&gt;</code>) similar to Textual Inversion.</p>
+        <p>The breakthrough feature is <strong>multi-concept composition</strong>: Custom Diffusion can learn two or more concepts simultaneously (e.g., your dog + your couch) and compose them in a single prompt. It uses <strong>real images retrieved via CLIP</strong> for regularization instead of model-generated class images, which provides stronger diversity.</p>
+        <div class="equation">
+            L = E[||&epsilon; - &epsilon;<sub>&theta;</sub>(&alpha;<sub>t</sub>x + &sigma;<sub>t</sub>&epsilon;, c<sub>mod</sub>)||&sup2;] + &lambda; &middot; E[||&epsilon; - &epsilon;<sub>&theta;</sub>(&alpha;<sub>t</sub>x<sub>reg</sub> + &sigma;<sub>t</sub>&epsilon;, c<sub>class</sub>)||&sup2;]<br>
+            <span style="color:#7A7268">&nbsp;&nbsp;Only K, V projections + modifier token receive gradients &nbsp;&nbsp; | &nbsp;&nbsp; Regularization with real retrieved images</span>
+        </div>
+
+        <div class="arch-detail">
+            <h4>Architecture Deep Dive: Why Cross-Attention K &amp; V Are the Sweet Spot</h4>
+            <div class="step-grid">
+                <div class="step-box">
+                    <div class="step-icon">1. Identify the Critical Layers</div>
+                    <p>The U-Net has two types of attention: <strong>self-attention</strong> (spatial features attend to each other) and <strong>cross-attention</strong> (visual features attend to text). Custom Diffusion's key insight is that cross-attention K and V projections are where <em>concept identity</em> is encoded &mdash; they map text to the visual "what."</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">2. Freeze Everything Except K &amp; V</div>
+                    <p>The entire U-Net is frozen except for <code>to_k</code> and <code>to_v</code> weights in cross-attention layers. Optionally, <code>to_q</code> and <code>to_out</code> can also be trained (using <code>--freeze_model=crossattn</code>). This targets ~75 MB of parameters &mdash; ~2% of the model, far less than DreamBooth but more expressive than TI.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">3. Learn a Modifier Token</div>
+                    <p>Like Textual Inversion, a new modifier token (e.g., <code>&lt;V1&gt;</code>) is added and its embedding is initialized from a semantically close word. The text encoder is frozen except for this token's embedding, providing a dual learning signal: the token describes the concept, and K/V projections learn to attend to it.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">4. Real-Image Regularization</div>
+                    <p>Instead of generating class images with the base model (DreamBooth's approach), Custom Diffusion retrieves <strong>~200 real images</strong> via CLIP retrieval from LAION. Real images provide more diverse regularization, reducing overfitting more effectively than model-generated samples.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">5. Multi-Concept Joint Training</div>
+                    <p>The star feature: train on multiple concepts simultaneously by providing a JSON config with each concept's images, prompts, and class data. The model learns separate modifier tokens (<code>&lt;V1&gt;</code>, <code>&lt;V2&gt;</code>) and shared K/V updates. At inference: <code>"&lt;V1&gt; dog sitting on &lt;V2&gt; couch"</code>.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">6. Efficient Storage &amp; Composability</div>
+                    <p>The saved checkpoint contains only the modified K/V weights (~75 MB) plus the modifier token embeddings. At inference, these are loaded via <code>load_attn_procs()</code> on top of the base model. Multiple Custom Diffusion checkpoints can be composed for novel concept combinations.</p>
+                </div>
+            </div>
+            <div class="why-box">
+                <h4>Why are K and V projections so special?</h4>
+                <p>In cross-attention, Q comes from the visual features (what the image "asks about"), while K and V come from the text (what the text "offers" as answers). K determines <em>where the model looks</em> in the text for each spatial position, and V determines <em>what information flows back</em>. By only modifying K and V, Custom Diffusion changes how the model interprets text as visual features — without touching spatial reasoning (self-attention) or the denoising backbone. This is why it can learn new concepts with ~2% of the parameters while maintaining the model's compositional abilities.</p>
+            </div>
+        </div>
+
+        <div class="insight">
+            <p>Experiments in progress. Custom Diffusion occupies a unique niche: more expressive than Textual Inversion, more efficient than DreamBooth, and the only method that natively supports multi-concept composition.</p>
+        </div>
+    </div>
+
+    <!-- DDPO -->
+    <div id="tab-ddpo" class="tab-content">
+        <h3>DDPO &mdash; Reinforcement Learning Meets Diffusion</h3>
+        <p>DDPO (Black et al., 2024) is fundamentally different: it treats each denoising step as a <strong>policy action</strong> in a Markov Decision Process. The "reward" comes from evaluating the final generated image &mdash; this could be an aesthetic score, CLIP similarity, or any custom metric. PPO (Proximal Policy Optimization) updates the model to maximize this reward.</p>
+        <p>This is powerful because it can optimize objectives that can't be expressed as simple reconstruction losses &mdash; like "make the image more aesthetically pleasing" or "better match human preferences."</p>
+        <div class="equation">
+            J(&theta;) = E<sub>&tau;~p<sub>&theta;</sub></sub>[R(x<sub>0</sub>, c)]<br>
+            <span style="color:#7A7268">&nbsp;&nbsp;Maximize expected reward over denoising trajectories using PPO</span>
+        </div>
+
+        <div class="arch-detail">
+            <h4>Architecture Deep Dive: Denoising as a Markov Decision Process</h4>
+            <div class="step-grid">
+                <div class="step-box">
+                    <div class="step-icon">1. Formulate Denoising as MDP</div>
+                    <p>Each denoising step is reframed as an RL action. The <strong>state</strong> is the current noisy latent x<sub>t</sub>, the <strong>action</strong> is the noise prediction &epsilon;<sub>&theta;</sub>(x<sub>t</sub>, t, c), and the <strong>transition</strong> applies the scheduler to get x<sub>t-1</sub>. The full T-step trajectory &tau; = (x<sub>T</sub>, a<sub>T</sub>, ..., x<sub>0</sub>) forms one episode.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">2. Generate Full Trajectories</div>
+                    <p>The policy (U-Net) generates complete denoising trajectories from pure noise x<sub>T</sub> to clean image x<sub>0</sub>. Unlike supervised training that sees real data, DDPO trains entirely on <em>self-generated</em> images. Multiple trajectories are sampled per batch to reduce gradient variance.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">3. Evaluate with Reward Function</div>
+                    <p>Only the <strong>final image</strong> x<sub>0</sub> is scored by the reward function R(x<sub>0</sub>, c). This can be <em>anything</em> differentiable or not: CLIP similarity to a text prompt, an aesthetic predictor, a human preference model, or even a composition of multiple objectives. The reward is <strong>sparse</strong> &mdash; assigned only at the end of the episode.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">4. Credit Assignment via PPO</div>
+                    <p>PPO distributes the sparse end-of-episode reward back to each denoising step. It computes advantages: how much better was each action than average? The <strong>clipped objective</strong> prevents any single update from changing the policy too drastically, which is critical for stable diffusion model training.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">5. Policy Gradient Update</div>
+                    <p>The gradient &nabla;<sub>&theta;</sub>J = E[&sum;<sub>t</sub> &nabla; log p<sub>&theta;</sub>(a<sub>t</sub>|s<sub>t</sub>) &middot; A<sub>t</sub>] updates the U-Net weights. Steps that contributed to high-reward images get reinforced; steps that led to poor images get suppressed. A KL penalty against the original model prevents reward hacking.</p>
+                </div>
+                <div class="step-box">
+                    <div class="step-icon">6. Iterate with Fresh Samples</div>
+                    <p>Unlike offline methods, DDPO is <strong>on-policy</strong>: each training iteration generates new trajectories with the current policy, evaluates them, and updates. This means the model continually explores new regions of the image space, adapting its generation strategy based on what the reward function values.</p>
+                </div>
+            </div>
+            <div class="why-box">
+                <h4>Why is RL-based optimization game-changing for personalization?</h4>
+                <p>Traditional methods (DreamBooth, LoRA, TI) minimize a <em>reconstruction loss</em> &mdash; they can only learn to reproduce what's in the training data. DDPO can optimize for <em>arbitrary objectives</em> that may not have a differentiable loss function. Want images that are more aesthetically pleasing? Use an aesthetic scorer as reward. Want better text-image alignment? Use CLIP similarity. Want to match human preferences? Use a reward model trained on human rankings. This flexibility means DDPO can improve qualities that reconstruction-based methods fundamentally cannot target, making it complementary to them rather than a replacement.</p>
+            </div>
+        </div>
+
+        <div class="insight">
+            <p>The LoRA variant achieves a higher aesthetic score (6.28) than full U-Net fine-tuning (6.05) with comparable CLIP-T (~0.23), suggesting LoRA's constrained parameter space effectively regularizes reward optimization. Both variants share steady-state latency of ~1,190ms at 50 inference steps.</p>
+        </div>
+    </div>
+</div>
+</section>
+
+<!-- ═══ Animated Architectures ═══ -->
+<section id="architectures">
+<div class="container">
+    <h2 class="reveal">Architecture Animations</h2>
+    <p class="reveal">Watch how data flows through each method. <span style="color:#7C3AED">Purple = trained</span>, <span style="color:#2563EB">blue = frozen</span>, <span style="color:#059669">green dashed = data</span>.</p>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showArchTab('arch-db')">DreamBooth</button>
+        <button class="tab-btn" onclick="showArchTab('arch-lora')">LoRA</button>
+        <button class="tab-btn" onclick="showArchTab('arch-ti')">Textual Inv.</button>
+        <button class="tab-btn" onclick="showArchTab('arch-lcm')">LCM</button>
+        <button class="tab-btn" onclick="showArchTab('arch-cd')">Custom Diff.</button>
+        <button class="tab-btn" onclick="showArchTab('arch-ddpo')">DDPO</button>
+    </div>
+
+    <!-- DreamBooth Architecture -->
+    <div id="arch-db" class="tab-content active">
+    <div class="arch-section">
+        <svg class="arch-svg" viewBox="0 0 820 300" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7A7268"/></marker>
+                <marker id="arrowhead-purple" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7C3AED"/></marker>
+            </defs>
+            <!-- Instance path -->
+            <text x="18" y="50" class="label-small" text-anchor="start" fill="#059669">"a photo of sks dog"</text>
+            <rect x="10" y="60" width="120" height="50" rx="8" class="data node" style="animation-delay:0s"/><text x="70" y="85">Subject Imgs</text><text x="70" y="100" class="label-small">(3-5 photos)</text>
+            <line x1="130" y1="85" x2="180" y2="85" class="arrow"/>
+            <rect x="180" y="60" width="120" height="50" rx="8" class="frozen node" style="animation-delay:0.2s"/><text x="240" y="85">CLIP Encoder</text><text x="240" y="100" class="label-small">frozen</text>
+            <line x1="300" y1="85" x2="350" y2="85" class="arrow"/>
+            <rect x="350" y="60" width="120" height="50" rx="8" class="neutral node" style="animation-delay:0.4s"/><text x="410" y="85">Noise Sched</text>
+            <line x1="470" y1="85" x2="520" y2="85" class="arrow"/>
+            <rect x="520" y="55" width="140" height="60" rx="8" class="trained node pulse-trained" style="animation-delay:0.6s"/><text x="590" y="80" fill="#6D28D9" font-weight="bold">U-Net</text><text x="590" y="97" class="label-small" fill="#7C3AED">ALL 860M trained</text>
+            <line x1="660" y1="85" x2="710" y2="85" class="arrow"/>
+            <rect x="710" y="60" width="100" height="50" rx="8" class="neutral node" style="animation-delay:0.8s"/><text x="760" y="82">&epsilon;</text><text x="760" y="97" class="label-small">predicted</text>
+
+            <!-- Prior path -->
+            <text x="18" y="180" class="label-small" text-anchor="start" fill="#059669">"a photo of a dog"</text>
+            <rect x="10" y="190" width="120" height="50" rx="8" class="data node" style="animation-delay:0.3s"/><text x="70" y="215">Class Imgs</text><text x="70" y="230" class="label-small">(100 generic)</text>
+            <line x1="130" y1="215" x2="180" y2="215" class="arrow"/>
+            <rect x="180" y="190" width="120" height="50" rx="8" class="frozen node" style="animation-delay:0.5s"/><text x="240" y="215">CLIP Encoder</text><text x="240" y="230" class="label-small">frozen</text>
+            <line x1="300" y1="215" x2="350" y2="215" class="arrow"/>
+            <rect x="350" y="190" width="120" height="50" rx="8" class="neutral node" style="animation-delay:0.7s"/><text x="410" y="215">Noise Sched</text>
+            <line x1="470" y1="215" x2="520" y2="150" class="arrow"/>
+
+            <!-- Loss -->
+            <rect x="530" y="260" width="200" height="35" rx="8" class="node" style="animation-delay:1s;fill:#EDE9FE;stroke:#7c3aed;stroke-width:1.5"/><text x="630" y="280" fill="#7C3AED">L = L_inst + &lambda; &middot; L_prior</text>
+            <line x1="760" y1="110" x2="760" y2="260" stroke="#9A948C" stroke-width="1" stroke-dasharray="4 3"/>
+            <line x1="760" y1="260" x2="730" y2="277" class="arrow" style="stroke-dasharray:4 3"/>
+
+            <!-- Flow dots on instance path -->
+            <circle class="flow-dot" fill="#059669" r="4">
+                <animateMotion dur="3s" repeatCount="indefinite" path="M70,85 L240,85 L410,85 L590,85 L760,85" />
+            </circle>
+            <circle class="flow-dot" fill="#059669" r="3" opacity="0.5">
+                <animateMotion dur="3s" repeatCount="indefinite" begin="1.5s" path="M70,215 L240,215 L410,215 L590,140" />
+            </circle>
+        </svg>
+    </div>
+    </div>
+
+    <!-- LoRA Architecture -->
+    <div id="arch-lora" class="tab-content">
+    <div class="arch-section">
+        <svg class="arch-svg" viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="ah2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7A7268"/></marker></defs>
+            <!-- Input -->
+            <rect x="10" y="110" width="100" height="45" rx="8" class="neutral node" style="animation-delay:0s"/><text x="60" y="137">Input x</text>
+
+            <!-- Frozen W path -->
+            <rect x="200" y="30" width="140" height="50" rx="8" class="frozen node" style="animation-delay:0.3s"/><text x="270" y="50">Pretrained W</text><text x="270" y="67" class="label-small">(d&times;k) FROZEN</text>
+            <line x1="110" y1="120" x2="200" y2="55" class="arrow"/>
+            <line x1="340" y1="55" x2="440" y2="120" class="arrow"/>
+            <text x="395" y="75" class="label-small">Wx</text>
+
+            <!-- LoRA path -->
+            <rect x="180" y="180" width="120" height="50" rx="8" class="trained node pulse-trained" style="animation-delay:0.5s"/><text x="240" y="200" fill="#6D28D9">A (r&times;k)</text><text x="240" y="217" class="label-small" fill="#7C3AED">down-project</text>
+            <rect x="360" y="180" width="120" height="50" rx="8" class="trained node pulse-trained" style="animation-delay:0.7s"/><text x="420" y="200" fill="#6D28D9">B (d&times;r)</text><text x="420" y="217" class="label-small" fill="#7C3AED">up-project</text>
+            <line x1="110" y1="145" x2="180" y2="200" class="arrow arrow-trained"/>
+            <line x1="300" y1="205" x2="360" y2="205" class="arrow arrow-trained"/>
+            <line x1="480" y1="200" x2="440" y2="140" class="arrow arrow-trained"/>
+            <text x="330" y="195" class="label-small" fill="#7C3AED">Ax</text>
+            <text x="485" y="175" class="label-small" fill="#7C3AED">BAx</text>
+
+            <!-- Sum & output -->
+            <circle cx="450" cy="130" r="18" fill="#D1FAE5" stroke="#059669" stroke-width="2" class="node" style="animation-delay:0.9s"/><text x="450" y="133" fill="#059669" font-size="16" font-weight="bold">+</text>
+            <line x1="468" y1="130" x2="530" y2="130" class="arrow"/>
+            <rect x="530" y="107" width="170" height="45" rx="8" class="node" style="animation-delay:1.1s;fill:#D1FAE5;stroke:#34d399;stroke-width:2"/><text x="615" y="133" fill="#059669">h = Wx + BAx</text>
+
+            <!-- Flow dots -->
+            <circle class="flow-dot" fill="#2563EB" r="4">
+                <animateMotion dur="2.5s" repeatCount="indefinite" path="M60,132 L270,55 L450,120 L615,130" />
+            </circle>
+            <circle class="flow-dot" fill="#7C3AED" r="4">
+                <animateMotion dur="2.5s" repeatCount="indefinite" begin="0.5s" path="M60,145 L240,205 L420,205 L450,140" />
+            </circle>
+
+            <!-- Rank label -->
+            <text x="300" y="265" fill="#6868a0" font-size="11" text-anchor="middle">r=4: ~1.6M (0.2%)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;r=8: ~3.2M (0.4%)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;r=16: ~6.4M (0.7%)</text>
+        </svg>
+    </div>
+    </div>
+
+    <!-- TI Architecture -->
+    <div id="arch-ti" class="tab-content">
+    <div class="arch-section">
+        <svg class="arch-svg" viewBox="0 0 780 240" xmlns="http://www.w3.org/2000/svg">
+            <defs><marker id="ah3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#7A7268"/></marker></defs>
+            <rect x="10" y="60" width="110" height="50" rx="8" class="data node" style="animation-delay:0s"/><text x="65" y="85">Subject Imgs</text><text x="65" y="100" class="label-small">(3-5 photos)</text>
+            <line x1="120" y1="85" x2="170" y2="85" class="arrow" style="stroke-dasharray:4 3"/>
+            <text x="145" y="75" class="label-small">optimize</text>
+            <rect x="170" y="55" width="120" height="60" rx="8" class="trained node pulse-trained" style="animation-delay:0.3s"/><text x="230" y="78" fill="#6D28D9" font-weight="bold">&lt;sks-cat&gt;</text><text x="230" y="100" class="label-small" fill="#7C3AED">v* TRAINED</text>
+            <line x1="290" y1="85" x2="350" y2="85" class="arrow"/>
+            <rect x="350" y="60" width="130" height="50" rx="8" class="frozen node" style="animation-delay:0.5s"/><text x="415" y="82">CLIP Encoder</text><text x="415" y="97" class="label-small">FROZEN</text>
+            <line x1="480" y1="85" x2="530" y2="85" class="arrow"/>
+            <rect x="530" y="60" width="110" height="50" rx="8" class="frozen node" style="animation-delay:0.7s"/><text x="585" y="82">U-Net</text><text x="585" y="97" class="label-small">FROZEN</text>
+            <line x1="640" y1="85" x2="690" y2="85" class="arrow"/>
+            <rect x="690" y="65" width="80" height="40" rx="8" class="neutral node" style="animation-delay:0.9s"/><text x="730" y="88" fill="#059669">Image</text>
+
+            <!-- Gradient flow back -->
+            <path d="M585,110 Q585,170 230,170 Q230,130 230,115" fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="6 3"/>
+            <text x="410" y="165" fill="#7C3AED" font-size="10">gradient flows ONLY to v*</text>
+            <polygon points="226,118 230,110 234,118" fill="#7C3AED"/>
+
+            <!-- Param labels -->
+            <text x="130" y="195" fill="#6868a0" font-size="10" text-anchor="start">1 vec = 768 params (3 KB) &nbsp;&nbsp;|&nbsp;&nbsp; 4 vec = 3,072 (12 KB) &nbsp;&nbsp;|&nbsp;&nbsp; 8 vec = 6,144 (24 KB)</text>
+            <text x="130" y="212" fill="#4848680" font-size="10" text-anchor="start">Frozen: Text Encoder (~123M) + U-Net (~860M) = entire model unchanged</text>
+
+            <!-- Flow dots -->
+            <circle class="flow-dot" fill="#7C3AED" r="4">
+                <animateMotion dur="3s" repeatCount="indefinite" path="M230,85 L415,85 L585,85 L730,85" />
+            </circle>
+        </svg>
+    </div>
+    </div>
+
+    <!-- LCM Architecture -->
+    <div id="arch-lcm" class="tab-content">
+    <div class="arch-section">
+        <svg class="arch-svg" viewBox="0 0 780 260" xmlns="http://www.w3.org/2000/svg">
+            <rect x="10" y="75" width="110" height="45" rx="8" class="neutral node" style="animation-delay:0s"/><text x="65" y="100">z_t(n+1)</text><text x="65" y="112" class="label-small">noisy latent</text>
+
+            <!-- Teacher path -->
+            <rect x="180" y="20" width="120" height="50" rx="8" class="frozen node" style="animation-delay:0.2s"/><text x="240" y="42">Teacher</text><text x="240" y="57" class="label-small">(SD v1.5) frozen</text>
+            <line x1="120" y1="85" x2="180" y2="50" class="arrow"/>
+            <line x1="300" y1="45" x2="360" y2="45" class="arrow"/>
+            <rect x="360" y="20" width="110" height="50" rx="8" class="neutral node" style="animation-delay:0.4s"/><text x="415" y="42">ODE Solver</text><text x="415" y="57" class="label-small">(1 step)</text>
+            <line x1="470" y1="45" x2="530" y2="45" class="arrow"/>
+            <rect x="530" y="20" width="110" height="50" rx="8" class="frozen node" style="animation-delay:0.6s"/><text x="585" y="42">EMA Target</text><text x="585" y="57" class="label-small">f_&theta;-</text>
+
+            <!-- Student path -->
+            <rect x="180" y="120" width="130" height="55" rx="8" class="trained node pulse-trained" style="animation-delay:0.4s"/><text x="245" y="143" fill="#6D28D9" font-weight="bold">Student f_&theta;</text><text x="245" y="160" class="label-small" fill="#7C3AED">TRAINED</text>
+            <line x1="120" y1="105" x2="180" y2="140" class="arrow"/>
+
+            <!-- Loss -->
+            <rect x="620" y="95" width="140" height="50" rx="8" class="node" style="animation-delay:0.8s;fill:#EDE9FE;stroke:#7c3aed;stroke-width:1.5"/><text x="690" y="117" fill="#7C3AED">L_LCD</text><text x="690" y="133" class="label-small" fill="#6D28D9">Consistency Loss</text>
+            <line x1="640" y1="45" x2="670" y2="95" class="arrow"/>
+            <line x1="310" y1="147" x2="620" y2="120" class="arrow arrow-trained"/>
+
+            <!-- Key text -->
+            <rect x="180" y="210" width="400" height="35" rx="8" fill="#FFFFFF" stroke="#DDD5C8"/><text x="380" y="232" fill="#7A7268" font-size="11">Student predicts ODE solution directly &rarr; 1-4 steps instead of 20-50</text>
+
+            <!-- Flow dots -->
+            <circle class="flow-dot" fill="#2563EB" r="3">
+                <animateMotion dur="3s" repeatCount="indefinite" path="M65,97 L240,45 L415,45 L585,45 L690,95" />
+            </circle>
+            <circle class="flow-dot" fill="#7C3AED" r="3">
+                <animateMotion dur="2s" repeatCount="indefinite" begin="0.5s" path="M65,105 L245,147 L690,120" />
+            </circle>
+        </svg>
+    </div>
+    </div>
+
+    <!-- Custom Diffusion Architecture -->
+    <div id="arch-cd" class="tab-content">
+    <div class="arch-section">
+        <svg class="arch-svg" viewBox="0 0 820 300" xmlns="http://www.w3.org/2000/svg">
+            <!-- Title -->
+            <text x="410" y="20" fill="#7A7268" font-size="12" text-anchor="middle">Only cross-attention K &amp; V projections are trained</text>
+
+            <!-- Input prompt -->
+            <text x="18" y="55" class="label-small" text-anchor="start" fill="#059669">"photo of &lt;V1&gt; cat"</text>
+            <rect x="10" y="65" width="110" height="45" rx="8" class="data node" style="animation-delay:0s"/><text x="65" y="87">Subject Imgs</text><text x="65" y="102" class="label-small">(4-5 photos)</text>
+
+            <!-- Modifier token -->
+            <line x1="120" y1="87" x2="165" y2="87" class="arrow"/>
+            <rect x="165" y="60" width="110" height="55" rx="8" class="trained node pulse-trained" style="animation-delay:0.2s"/><text x="220" y="82" fill="#6D28D9">&lt;V1&gt; Token</text><text x="220" y="97" class="label-small" fill="#7C3AED">modifier emb.</text>
+
+            <!-- CLIP Encoder -->
+            <line x1="275" y1="87" x2="320" y2="87" class="arrow"/>
+            <rect x="320" y="65" width="100" height="45" rx="8" class="frozen node" style="animation-delay:0.4s"/><text x="370" y="87">CLIP Enc</text><text x="370" y="100" class="label-small">frozen</text>
+
+            <!-- Cross-attention detail -->
+            <line x1="420" y1="87" x2="460" y2="87" class="arrow"/>
+            <rect x="460" y="40" width="200" height="100" rx="10" style="fill:#F5F0E8;stroke:#C4BAB0;stroke-width:1.5"/>
+            <text x="560" y="58" fill="#7A7268" font-size="10" text-anchor="middle">Cross-Attention Layer</text>
+
+            <!-- Q (frozen) -->
+            <rect x="475" y="65" width="50" height="30" rx="5" class="frozen node" style="animation-delay:0.5s"/><text x="500" y="82" font-size="10">Q</text>
+            <!-- K (trained) -->
+            <rect x="535" y="65" width="50" height="30" rx="5" class="trained node pulse-trained" style="animation-delay:0.6s"/><text x="560" y="82" font-size="10" fill="#6D28D9">K</text>
+            <!-- V (trained) -->
+            <rect x="595" y="65" width="50" height="30" rx="5" class="trained node pulse-trained" style="animation-delay:0.7s"/><text x="620" y="82" font-size="10" fill="#6D28D9">V</text>
+
+            <!-- Attention output -->
+            <rect x="510" y="105" width="100" height="25" rx="5" class="neutral node" style="animation-delay:0.8s"/><text x="560" y="120" font-size="9">Attn(Q,K,V)</text>
+
+            <!-- U-Net body -->
+            <line x1="660" y1="87" x2="700" y2="87" class="arrow"/>
+            <rect x="700" y="55" width="110" height="60" rx="8" class="frozen node" style="animation-delay:0.9s"/><text x="755" y="80">U-Net Body</text><text x="755" y="97" class="label-small">frozen</text>
+
+            <!-- Regularization path (bottom) -->
+            <text x="18" y="190" class="label-small" text-anchor="start" fill="#059669">"a photo of a cat"</text>
+            <rect x="10" y="200" width="110" height="45" rx="8" class="node" style="animation-delay:0.3s;fill:#FFFBEB;stroke:#f59e0b;stroke-width:1.5"/><text x="65" y="220" fill="#B45309">Real Images</text><text x="65" y="237" class="label-small" fill="#92400E">CLIP-retrieved</text>
+            <line x1="120" y1="222" x2="460" y2="140" class="arrow" style="stroke-dasharray:4 3"/>
+            <text x="300" y="175" fill="#f59e0b" font-size="9">regularization (200 real imgs)</text>
+
+            <!-- Loss -->
+            <rect x="520" y="260" width="220" height="30" rx="8" class="node" style="animation-delay:1.1s;fill:#EDE9FE;stroke:#7c3aed;stroke-width:1.5"/><text x="630" y="278" fill="#7C3AED" font-size="10">L = L_concept + &lambda; &middot; L_reg (real imgs)</text>
+
+            <!-- Flow dots -->
+            <circle class="flow-dot" fill="#7C3AED" r="4">
+                <animateMotion dur="3s" repeatCount="indefinite" path="M65,87 L220,87 L370,87 L560,87 L755,87" />
+            </circle>
+            <circle class="flow-dot" fill="#f59e0b" r="3" opacity="0.6">
+                <animateMotion dur="3s" repeatCount="indefinite" begin="1.5s" path="M65,222 L300,180 L560,140" />
+            </circle>
+        </svg>
+    </div>
+    </div>
+
+    <!-- DDPO Architecture -->
+    <div id="arch-ddpo" class="tab-content">
+    <div class="arch-section">
+        <svg class="arch-svg" viewBox="0 0 820 230" xmlns="http://www.w3.org/2000/svg">
+            <!-- Denoising chain -->
+            <text x="410" y="25" fill="#7A7268" font-size="12" text-anchor="middle">Denoising Trajectory = MDP Episode</text>
+            <rect x="10" y="45" width="80" height="45" rx="8" class="neutral node" style="animation-delay:0s"/><text x="50" y="67">x_T</text><text x="50" y="80" class="label-small">noise</text>
+            <line x1="90" y1="67" x2="130" y2="67" class="arrow"/>
+            <rect x="130" y="40" width="100" height="55" rx="8" class="trained node pulse-trained" style="animation-delay:0.2s"/><text x="180" y="62" fill="#6D28D9">U-Net</text><text x="180" y="78" class="label-small" fill="#7C3AED">(policy)</text>
+            <line x1="230" y1="67" x2="270" y2="67" class="arrow"/>
+            <rect x="270" y="50" width="70" height="35" rx="8" class="neutral node" style="animation-delay:0.3s"/><text x="305" y="72">x_T-1</text>
+            <text x="360" y="70" fill="#7A7268" font-size="18">...</text>
+            <rect x="390" y="50" width="60" height="35" rx="8" class="neutral node" style="animation-delay:0.4s"/><text x="420" y="72">x_1</text>
+            <line x1="450" y1="67" x2="490" y2="67" class="arrow"/>
+            <rect x="490" y="40" width="100" height="55" rx="8" class="trained node pulse-trained" style="animation-delay:0.5s"/><text x="540" y="62" fill="#6D28D9">U-Net</text><text x="540" y="78" class="label-small" fill="#7C3AED">&epsilon;_&theta;</text>
+            <line x1="590" y1="67" x2="640" y2="67" class="arrow"/>
+            <rect x="640" y="45" width="90" height="45" rx="8" class="node" style="animation-delay:0.7s;fill:#D1FAE5;stroke:#34d399;stroke-width:2"/><text x="685" y="67" fill="#059669">x_0</text><text x="685" y="80" class="label-small" fill="#047857">image</text>
+
+            <!-- Reward -->
+            <line x1="685" y1="90" x2="685" y2="130" class="arrow"/>
+            <rect x="625" y="130" width="120" height="45" rx="8" class="node" style="animation-delay:0.9s;fill:#FEF3C7;stroke:#f59e0b;stroke-width:2"/><text x="685" y="152" fill="#B45309">Reward</text><text x="685" y="167" class="label-small" fill="#92400E">R(x_0, c)</text>
+            <line x1="625" y1="152" x2="450" y2="152" class="arrow"/>
+            <rect x="320" y="130" width="130" height="45" rx="8" class="node" style="animation-delay:1.1s;fill:#EDE9FE;stroke:#7c3aed;stroke-width:1.5"/><text x="385" y="152" fill="#7C3AED">PPO</text><text x="385" y="167" class="label-small" fill="#6D28D9">Policy Gradient</text>
+            <path d="M320,152 Q280,152 250,120 Q220,90 180,95" fill="none" stroke="#7C3AED" stroke-width="1.5" stroke-dasharray="6 3"/>
+            <polygon points="183,91 175,95 183,99" fill="#7C3AED"/>
+            <text x="255" y="118" fill="#7C3AED" font-size="9">&nabla;&theta;</text>
+
+            <!-- Flow dots -->
+            <circle class="flow-dot" fill="#059669" r="4">
+                <animateMotion dur="4s" repeatCount="indefinite" path="M50,67 L180,67 L305,67 L420,67 L540,67 L685,67 L685,152 L385,152" />
+            </circle>
+        </svg>
+    </div>
+    </div>
+
+</div>
+</section>
+
+<!-- ═══ Experiments ═══ -->
+<section id="experiments">
+<div class="container">
+    <h2 class="reveal">Experimental Setup</h2>
+    <p class="reveal">All experiments run on Stable Diffusion v1.5 with NVIDIA H100 80 GB GPUs on IU Quartz HPC. For each method, I sweep its most impactful hyperparameter.</p>
+
+    <table class="reveal">
+        <thead>
+            <tr><th></th><th>DreamBooth</th><th>LoRA</th><th>Textual Inversion</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><strong>Task</strong></td><td>Subject (dog)</td><td>Style (Naruto)</td><td>Subject (cat)</td></tr>
+            <tr><td><strong>Dataset</strong></td><td>3 dog images</td><td>naruto-blip-captions</td><td>3 cat images</td></tr>
+            <tr><td><strong>Steps</strong></td><td>400</td><td>15,000</td><td>800</td></tr>
+            <tr><td><strong>Learning rate</strong></td><td>5&times;10<sup>-6</sup></td><td>1&times;10<sup>-4</sup></td><td>5&times;10<sup>-4</sup></td></tr>
+            <tr><td><strong>Variable</strong></td><td>&lambda; &isin; {0.25, 0.50, 0.75, 1.0}</td><td>rank r &isin; {4, 8, 16}</td><td>vectors &isin; {1, 2, 4, 8}</td></tr>
+            <tr><td><strong>Metrics</strong></td><td>CLIP-T, CLIP-I, DINO-I</td><td>CLIP-T only*</td><td>CLIP-T, CLIP-I, DINO-I</td></tr>
+        </tbody>
+    </table>
+    <p class="reveal" style="font-size:0.8rem;color:#9A948C">*LoRA is a style-transfer task with no reference images, so CLIP-I/DINO-I are not applicable.</p>
+
+    <table class="reveal" style="margin-top:2rem">
+        <thead>
+            <tr><th></th><th>Custom Diffusion</th><th>LCM Distillation</th><th>DDPO</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><strong>Task</strong></td><td>Subject (dog)</td><td>General acceleration</td><td>Aesthetic reward</td></tr>
+            <tr><td><strong>Base model</strong></td><td>SD v1.4 (CompVis)</td><td>SD v1.5</td><td>SD v1.5</td></tr>
+            <tr><td><strong>Dataset</strong></td><td>5 dog images</td><td>LAION-CC12M</td><td>RL-generated</td></tr>
+            <tr><td><strong>Epochs / Steps</strong></td><td>250 steps</td><td>10,000 steps</td><td>200 epochs</td></tr>
+            <tr><td><strong>Learning rate</strong></td><td>1&times;10<sup>-5</sup></td><td>1&times;10<sup>-6</sup></td><td>3&times;10<sup>-4</sup></td></tr>
+            <tr><td><strong>Variable</strong></td><td>crossattn vs crossattn_kv</td><td>Loss: L2 vs Huber</td><td>No LoRA vs LoRA</td></tr>
+            <tr><td><strong>Inference steps</strong></td><td>30</td><td>4</td><td>50</td></tr>
+            <tr><td><strong>Metrics</strong></td><td>CLIP-T, CLIP-I, DINO-I</td><td>CLIP-T, Latency&dagger;</td><td>Aesthetic, CLIP-T, Latency&dagger;</td></tr>
+        </tbody>
+    </table>
+    <p class="reveal" style="font-size:0.8rem;color:#9A948C">&dagger;LCM and DDPO generate generic images (no subject); CLIP-I/DINO-I not applicable. CLIP-T is measured for text-image alignment.</p>
+
+    <!-- Input Datasets -->
+    <h3 class="reveal" style="margin-top:2.5rem">Input Datasets</h3>
+    <p class="reveal">Subject-driven methods require a small set of reference images. LoRA and LCM use large-scale datasets for style transfer and distillation respectively. DDPO, as an on-policy RL method, trains entirely on its own generated images scored by an aesthetic reward model.</p>
+
+    <div class="reveal" style="display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin-top:1.5rem">
+        <!-- Dog (DB + CD) -->
+        <div style="background:#FFFFFF;border-radius:12px;border:1px solid #DDD5C8;padding:1.2rem">
+            <h4 style="margin:0 0 0.8rem 0;font-size:0.95rem">Dog &mdash; DreamBooth (3 imgs) &amp; Custom Diffusion (5 imgs)</h4>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem">
+                <img src="images/inputs/dog/1.jpeg" alt="dog 1" style="width:100%;border-radius:8px">
+                <img src="images/inputs/dog/2.jpeg" alt="dog 2" style="width:100%;border-radius:8px">
+                <img src="images/inputs/dog/3.jpeg" alt="dog 3" style="width:100%;border-radius:8px">
+            </div>
+            <p style="font-size:0.8rem;color:#9A948C;margin:0.5rem 0 0">Source: <code>diffusers/dog-example</code> &mdash; same subject, different image counts</p>
+        </div>
+        <!-- Cat (TI) -->
+        <div style="background:#FFFFFF;border-radius:12px;border:1px solid #DDD5C8;padding:1.2rem">
+            <h4 style="margin:0 0 0.8rem 0;font-size:0.95rem">Cat toy &mdash; Textual Inversion (3 images)</h4>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem">
+                <img src="images/inputs/cat/1.jpeg" alt="cat 1" style="width:100%;border-radius:8px">
+                <img src="images/inputs/cat/2.jpeg" alt="cat 2" style="width:100%;border-radius:8px">
+                <img src="images/inputs/cat/3.jpeg" alt="cat 3" style="width:100%;border-radius:8px">
+            </div>
+            <p style="font-size:0.8rem;color:#9A948C;margin:0.5rem 0 0">Source: <code>diffusers/cat_toy_example</code></p>
+        </div>
+        <!-- Large-scale datasets -->
+        <div style="background:#FFFFFF;border-radius:12px;border:1px solid #DDD5C8;padding:1.2rem;grid-column:1 / -1">
+            <h4 style="margin:0 0 0.8rem 0;font-size:0.95rem">Large-scale Datasets</h4>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.5rem;padding:1rem;background:#FAF7F2;border-radius:8px">
+                <p style="margin:0"><strong>LoRA:</strong> <code>lambdalabs/naruto-blip-captions</code><br><span style="font-size:0.85rem;color:#6B6560">~1,200 Naruto-style illustrations with BLIP captions</span></p>
+                <p style="margin:0"><strong>LCM:</strong> <code>LAION-CC12M</code><br><span style="font-size:0.85rem;color:#6B6560">Web-crawled image&ndash;text pairs for consistency distillation</span></p>
+                <p style="margin:0"><strong>DDPO:</strong> Self-generated<br><span style="font-size:0.85rem;color:#6B6560">On-policy RL; trains on its own outputs scored by aesthetic reward</span></p>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+
+<!-- ═══ Results ═══ -->
+<section id="results">
+<div class="container">
+    <h2 class="reveal">Results</h2>
+
+    <!-- DreamBooth Results -->
+    <h3 class="reveal" style="margin-top:2rem">DreamBooth: Effect of Prior Weight &lambda;</h3>
+    <div class="reveal">
+        <table>
+            <thead><tr><th>&lambda;</th><th>CLIP-T &uarr;</th><th>CLIP-I &uarr;</th><th>DINO-I &uarr;</th></tr></thead>
+            <tbody>
+                <tr><td>0.25</td><td class="best">0.274</td><td>0.823</td><td class="best">0.588</td></tr>
+                <tr><td>0.50</td><td>0.272</td><td>0.823</td><td>0.560</td></tr>
+                <tr><td>0.75</td><td>0.269</td><td class="best">0.845</td><td>0.564</td></tr>
+                <tr><td>1.00</td><td>0.269</td><td>0.800</td><td style="color:#f87171">0.462</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bar-chart reveal">
+        <p style="font-size:0.85rem;color:#8888a8;margin-bottom:0.8rem">DINO-I (structural similarity) by &lambda;:</p>
+        <div class="bar-row"><span class="bar-label">&lambda; = 0.25</span><div class="bar-track"><div class="bar-fill bar-fill-purple" style="width:0%" data-width="84%">0.588</div></div></div>
+        <div class="bar-row"><span class="bar-label">&lambda; = 0.50</span><div class="bar-track"><div class="bar-fill bar-fill-purple" style="width:0%" data-width="80%">0.560</div></div></div>
+        <div class="bar-row"><span class="bar-label">&lambda; = 0.75</span><div class="bar-track"><div class="bar-fill bar-fill-purple" style="width:0%" data-width="81%">0.564</div></div></div>
+        <div class="bar-row"><span class="bar-label">&lambda; = 1.00</span><div class="bar-track"><div class="bar-fill bar-fill-purple" style="width:0%" data-width="66%">0.462</div></div></div>
+    </div>
+
+    <h4 class="reveal">Generated Samples</h4>
+    <p class="reveal" style="font-size:0.85rem;color:#9A948C">Prompts: "sks dog in a bucket" | "sks dog on grassy field" | "sks dog wearing bandana"</p>
+    <div class="reveal">
+        <p style="font-size:0.8rem;color:#6D28D9;margin-bottom:0.4rem">&lambda; = 0.25 (best CLIP-T & DINO-I)</p>
+        <div class="img-grid img-grid-3">
+            <div><img src="images/db/pw25_bucket.png" alt="pw25 bucket"><div class="img-label">bucket</div></div>
+            <div><img src="images/db/pw25_field.png" alt="pw25 field"><div class="img-label">field</div></div>
+            <div><img src="images/db/pw25_bandana.png" alt="pw25 bandana"><div class="img-label">bandana</div></div>
+        </div>
+        <p style="font-size:0.8rem;color:#6D28D9;margin:1rem 0 0.4rem">&lambda; = 0.75 (best CLIP-I)</p>
+        <div class="img-grid img-grid-3">
+            <div><img src="images/db/pw75_bucket.png" alt="pw75 bucket"><div class="img-label">bucket</div></div>
+            <div><img src="images/db/pw75_field.png" alt="pw75 field"><div class="img-label">field</div></div>
+            <div><img src="images/db/pw75_bandana.png" alt="pw75 bandana"><div class="img-label">bandana</div></div>
+        </div>
+        <p style="font-size:0.8rem;color:#f87171;margin:1rem 0 0.4rem">&lambda; = 1.00 (over-regularized)</p>
+        <div class="img-grid img-grid-3">
+            <div><img src="images/db/pw100_bucket.png" alt="pw100 bucket"><div class="img-label">bucket</div></div>
+            <div><img src="images/db/pw100_field.png" alt="pw100 field"><div class="img-label">field</div></div>
+            <div><img src="images/db/pw100_bandana.png" alt="pw100 bandana"><div class="img-label">bandana</div></div>
+        </div>
+    </div>
+
+    <!-- LoRA Results -->
+    <h3 class="reveal" style="margin-top:3rem">LoRA: Effect of Rank</h3>
+    <div class="reveal">
+        <table>
+            <thead><tr><th>Prompt</th><th>Rank 4</th><th>Rank 8</th><th>Rank 16</th></tr></thead>
+            <tbody>
+                <tr><td>Bill Gates with a hoodie</td><td class="best">0.242</td><td>0.172</td><td>0.172</td></tr>
+                <tr><td>John Oliver Naruto style</td><td>0.287</td><td class="best">0.290</td><td style="color:#f87171">0.155</td></tr>
+                <tr><td>Hello Kitty Naruto style</td><td class="best">0.314</td><td>0.277</td><td>0.253</td></tr>
+                <tr><td>Mickael Jackson as ninja</td><td>0.154</td><td class="best">0.238</td><td style="color:#f87171">0.154</td></tr>
+                <tr style="font-weight:700"><td>Mean CLIP-T</td><td class="best">0.249</td><td>0.244</td><td style="color:#f87171">0.183</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h4 class="reveal">Generated Samples</h4>
+    <div class="reveal">
+        <p style="font-size:0.8rem;color:#2563EB;margin-bottom:0.4rem">Rank 4 (best overall)</p>
+        <div class="img-grid img-grid-3">
+            <div><img src="images/lora/r4_p000_seed42.png" alt="r4 bill gates"><div class="img-label">Bill Gates</div></div>
+            <div><img src="images/lora/r4_p001_seed42.png" alt="r4 john oliver"><div class="img-label">John Oliver</div></div>
+            <div><img src="images/lora/r4_p002_seed42.png" alt="r4 hello kitty"><div class="img-label">Hello Kitty</div></div>
+        </div>
+        <p style="font-size:0.8rem;color:#2563EB;margin:1rem 0 0.4rem">Rank 8</p>
+        <div class="img-grid img-grid-3">
+            <div><img src="images/lora/r8_p001_seed42.png" alt="r8 john oliver"><div class="img-label">John Oliver</div></div>
+            <div><img src="images/lora/r8_p002_seed42.png" alt="r8 hello kitty"><div class="img-label">Hello Kitty</div></div>
+            <div><img src="images/lora/r8_p003_seed42.png" alt="r8 jackson"><div class="img-label">M. Jackson</div></div>
+        </div>
+        <p style="font-size:0.8rem;color:#f87171;margin:1rem 0 0.4rem">Rank 16 (mode collapse)</p>
+        <div class="img-grid img-grid-3">
+            <div><img src="images/lora/r16_p001_seed42.png" alt="r16 collapsed"><div class="img-label">John Oliver (collapsed)</div></div>
+            <div><img src="images/lora/r16_p002_seed42.png" alt="r16 hello kitty"><div class="img-label">Hello Kitty</div></div>
+            <div><img src="images/lora/r16_p003_seed42.png" alt="r16 collapsed"><div class="img-label">M. Jackson (collapsed)</div></div>
+        </div>
+    </div>
+
+    <!-- TI Results -->
+    <h3 class="reveal" style="margin-top:3rem">Textual Inversion: Effect of Number of Vectors</h3>
+    <div class="reveal">
+        <table>
+            <thead><tr><th>Vectors</th><th>CLIP-T &uarr;</th><th>CLIP-I &uarr;</th><th>DINO-I &uarr;</th></tr></thead>
+            <tbody>
+                <tr><td>1</td><td>0.241</td><td>0.798</td><td>0.628</td></tr>
+                <tr><td>2</td><td>0.237</td><td>0.819</td><td>0.664</td></tr>
+                <tr><td>4</td><td>0.271</td><td class="best">0.857</td><td>0.687</td></tr>
+                <tr><td>8</td><td class="best">0.277</td><td>0.834</td><td class="best">0.690</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h4 class="reveal">Generated Samples</h4>
+    <p class="reveal" style="font-size:0.85rem;color:#9A948C">Prompts: "&lt;sks-cat&gt; in a basket" | "on a table" | "in a garden"</p>
+    <div class="reveal">
+        <p style="font-size:0.8rem;color:#059669;margin-bottom:0.4rem">1 Vector (768 params, ~3 KB)</p>
+        <div class="img-grid img-grid-3">
+            <div><img src="images/ti/1vector_prompt1_seed42.png" alt="1v basket"><div class="img-label">basket</div></div>
+            <div><img src="images/ti/1vector_prompt2_seed42.png" alt="1v table"><div class="img-label">table</div></div>
+            <div><img src="images/ti/1vector_prompt3_seed42.png" alt="1v garden"><div class="img-label">garden</div></div>
+        </div>
+        <p style="font-size:0.8rem;color:#059669;margin:1rem 0 0.4rem">4 Vectors (3,072 params, ~12 KB) &mdash; best CLIP-I</p>
+        <div class="img-grid img-grid-3">
+            <div><img src="images/ti/4vector_prompt1_seed42.png" alt="4v basket"><div class="img-label">basket</div></div>
+            <div><img src="images/ti/4vector_prompt2_seed42.png" alt="4v table"><div class="img-label">table</div></div>
+            <div><img src="images/ti/4vector_prompt3_seed42.png" alt="4v garden"><div class="img-label">garden</div></div>
+        </div>
+        <p style="font-size:0.8rem;color:#059669;margin:1rem 0 0.4rem">8 Vectors (6,144 params, ~24 KB) &mdash; best CLIP-T & DINO-I</p>
+        <div class="img-grid img-grid-3">
+            <div><img src="images/ti/8vector_prompt1_seed42.png" alt="8v basket"><div class="img-label">basket</div></div>
+            <div><img src="images/ti/8vector_prompt2_seed42.png" alt="8v table"><div class="img-label">table</div></div>
+            <div><img src="images/ti/8vector_prompt3_seed42.png" alt="8v garden"><div class="img-label">garden</div></div>
+        </div>
+    </div>
+
+    <!-- ── Custom Diffusion Results ── -->
+    <h3 class="reveal" style="margin-top:3rem">Custom Diffusion Results</h3>
+    <p class="reveal">I compare two Custom Diffusion variants: <strong>crossattn</strong> (trains all cross-attention projections) vs. <strong>crossattn_kv</strong> (trains only K and V projections + modifier token). Both use 5 dog images, 250 training steps, SD v1.4, modifier token &lt;new1&gt;.</p>
+
+    <div class="reveal">
+        <table>
+            <thead><tr><th>Variant</th><th>CLIP-T</th><th>CLIP-I</th><th>DINO-I</th><th>Latency (ms)</th></tr></thead>
+            <tbody>
+                <tr><td>crossattn (all)</td><td>0.258</td><td>0.723</td><td>0.005</td><td>645</td></tr>
+                <tr><td class="best">crossattn_kv</td><td>0.257</td><td class="best">0.741</td><td class="best">0.081</td><td class="best">644</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h4 class="reveal">crossattn_kv (K, V only) &mdash; Best variant</h4>
+    <div class="reveal img-grid img-grid-3">
+        <div><img src="images/cd/crossattn_kv/0_42.png" alt="kv park"><div class="img-label">&lt;new1&gt; dog in the park</div></div>
+        <div><img src="images/cd/crossattn_kv/1_42.png" alt="kv sunglasses"><div class="img-label">&lt;new1&gt; dog wearing sunglasses</div></div>
+        <div><img src="images/cd/crossattn_kv/2_42.png" alt="kv cartoon"><div class="img-label">&lt;new1&gt; dog as a cartoon</div></div>
+    </div>
+
+    <h4 class="reveal" style="margin-top:1.5rem">crossattn (all cross-attention)</h4>
+    <div class="reveal img-grid img-grid-3">
+        <div><img src="images/cd/crossattn/0_42.png" alt="all park"><div class="img-label">&lt;new1&gt; dog in the park</div></div>
+        <div><img src="images/cd/crossattn/1_42.png" alt="all sunglasses"><div class="img-label">&lt;new1&gt; dog wearing sunglasses</div></div>
+        <div><img src="images/cd/crossattn/2_42.png" alt="all cartoon"><div class="img-label">&lt;new1&gt; dog as a cartoon</div></div>
+    </div>
+
+    <div class="reveal" style="margin-top:1.5rem;padding:1.2rem;background:#FFF8F0;border-left:4px solid #B5563C;border-radius:8px">
+        <strong>Key Finding:</strong> The crossattn_kv variant (fewer params) outperforms full crossattn on both CLIP-I (0.741 vs 0.723) and DINO-I (0.081 vs 0.005). Training additional projections introduces noise at 250 steps. The low DINO-I overall suggests more training steps would improve structural fidelity.
+    </div>
+
+    <!-- ── LCM Results ── -->
+    <h3 class="reveal" style="margin-top:3rem">LCM Distillation Results</h3>
+    <p class="reveal">LCM targets <strong>inference speed</strong>, not subject fidelity. I compare two distillation loss variants &mdash; <strong>L2</strong> and <strong>Huber</strong> (<em>c</em>=0.001) &mdash; both trained for 10k steps on LAION-CC12M from SD v1.5, generating images in only <strong>4 denoising steps</strong> vs. 30 for other methods.</p>
+
+    <div class="reveal">
+        <table>
+            <thead><tr><th>Prompt</th><th>L2 CLIP-T</th><th>Huber CLIP-T</th><th>L2 (ms)</th><th>Huber (ms)</th></tr></thead>
+            <tbody>
+                <tr><td>a cat sitting on a sofa</td><td>0.280</td><td>0.266</td><td>576*</td><td>17,063*</td></tr>
+                <tr><td>a car parked on a street</td><td>0.191</td><td>0.247</td><td>108</td><td>111</td></tr>
+                <tr><td>a bowl of fruit on a table</td><td>0.293</td><td>0.257</td><td>106</td><td>107</td></tr>
+                <tr><td>a person riding a bicycle</td><td>0.243</td><td>0.232</td><td>106</td><td>107</td></tr>
+                <tr style="font-weight:bold;border-top:2px solid #DDD5C8"><td>Mean</td><td>0.252</td><td>0.250</td><td>224</td><td>4,347</td></tr>
+                <tr style="font-weight:bold"><td>Mean (excl. warmup)</td><td>&mdash;</td><td>&mdash;</td><td>108</td><td>108</td></tr>
+            </tbody>
+        </table>
+        <p style="font-size:0.85rem;color:#9A948C">* First image includes GPU warmup overhead (varies across runs). Steady-state latency is identical for both loss variants.</p>
+    </div>
+
+    <h4 class="reveal">Latency Comparison Across Methods</h4>
+    <div class="reveal">
+        <table>
+            <thead><tr><th>Method</th><th>Inference Steps</th><th>Latency (ms)</th><th>Speedup</th></tr></thead>
+            <tbody>
+                <tr><td>DreamBooth (&lambda;=0.75)</td><td>30</td><td>2,913</td><td>1.0&times;</td></tr>
+                <tr><td>LoRA (r=8)</td><td>30</td><td>835</td><td>3.5&times;</td></tr>
+                <tr><td>Custom Diff. (kv)</td><td>30</td><td>644</td><td>4.5&times;</td></tr>
+                <tr><td>Textual Inv. (4 vec)</td><td>30</td><td>613</td><td>4.8&times;</td></tr>
+                <tr style="font-weight:bold;background:#FFF8F0"><td>LCM (L2 / Huber)</td><td>4</td><td>108</td><td>27.0&times;</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h4 class="reveal" style="margin-top:1.5rem">LCM Generated Samples &mdash; L2 Loss (4 steps)</h4>
+    <div class="reveal img-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem">
+        <div><img src="images/lcm/p000_seed42.png" alt="L2 cat sofa"><div class="img-label">cat on sofa</div></div>
+        <div><img src="images/lcm/p001_seed42.png" alt="L2 car street"><div class="img-label">car on street</div></div>
+        <div><img src="images/lcm/p002_seed42.png" alt="L2 fruit bowl"><div class="img-label">fruit bowl</div></div>
+        <div><img src="images/lcm/p003_seed42.png" alt="L2 bicycle"><div class="img-label">person on bicycle</div></div>
+    </div>
+
+    <h4 class="reveal" style="margin-top:1.5rem">LCM Generated Samples &mdash; Huber Loss (4 steps)</h4>
+    <div class="reveal img-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem">
+        <div><img src="images/lcm/huber/p000_seed42.png" alt="Huber cat sofa"><div class="img-label">cat on sofa</div></div>
+        <div><img src="images/lcm/huber/p001_seed42.png" alt="Huber car street"><div class="img-label">car on street</div></div>
+        <div><img src="images/lcm/huber/p002_seed42.png" alt="Huber fruit bowl"><div class="img-label">fruit bowl</div></div>
+        <div><img src="images/lcm/huber/p003_seed42.png" alt="Huber bicycle"><div class="img-label">person on bicycle</div></div>
+    </div>
+
+    <div class="reveal" style="margin-top:1.5rem;padding:1.2rem;background:#FFF8F0;border-left:4px solid #B5563C;border-radius:8px">
+        <strong>Key Finding:</strong> Both L2 and Huber loss variants achieve identical steady-state latency (~108ms), a ~27&times; speedup over standard 30-step inference (2,913ms). CLIP-T scores are comparable (L2: 0.252, Huber: 0.250), confirming that the loss function affects neither speed nor text-image alignment. L2 shows higher per-prompt variance (0.191&ndash;0.293 vs. 0.232&ndash;0.266 for Huber).
+    </div>
+
+    <!-- ── DDPO Results ── -->
+    <h3 class="reveal" style="margin-top:3rem">DDPO Results</h3>
+    <p class="reveal">DDPO uses <strong>reinforcement learning</strong> with an aesthetic reward function. I compare two variants: <strong>No LoRA</strong> (full U-Net RL fine-tuning) and <strong>LoRA</strong> (RL fine-tuning with low-rank adapters), both trained for 200 epochs on SD v1.5, evaluated with <strong>50 inference steps</strong> at guidance 7.5.</p>
+
+    <div class="reveal">
+        <table>
+            <thead>
+                <tr><th>Prompt</th><th colspan="2">Aesthetic Score</th><th colspan="2">CLIP-T</th><th colspan="2">Latency (ms)</th></tr>
+                <tr style="font-size:0.85rem;color:#7A7268"><th></th><th>No-LoRA</th><th>LoRA</th><th>No-LoRA</th><th>LoRA</th><th>No-LoRA</th><th>LoRA</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>portrait (soft lighting)</td><td>6.14</td><td>5.67</td><td>0.208</td><td>0.217</td><td>3,629*</td><td>16,589*</td></tr>
+                <tr><td>landscape (mountains)</td><td>6.32</td><td>6.57</td><td>0.252</td><td>0.251</td><td>1,216</td><td>1,190</td></tr>
+                <tr><td>dog in a park</td><td>5.12</td><td>6.78</td><td>0.205</td><td>0.204</td><td>1,199</td><td>1,190</td></tr>
+                <tr><td>futuristic city (neon)</td><td>6.61</td><td>6.09</td><td>0.260</td><td>0.258</td><td>1,202</td><td>1,181</td></tr>
+                <tr style="font-weight:bold;border-top:2px solid #DDD5C8"><td>Mean</td><td>6.05</td><td>6.28</td><td>0.231</td><td>0.232</td><td>1,812</td><td>5,038</td></tr>
+                <tr style="font-weight:bold"><td>Mean (excl. warmup)</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>1,206</td><td>1,187</td></tr>
+            </tbody>
+        </table>
+        <p style="font-size:0.85rem;color:#9A948C">* First image includes GPU warmup overhead (varies across runs).</p>
+    </div>
+
+    <div class="reveal" style="margin-top:1.5rem;padding:1.2rem;background:#FFF8F0;border-left:4px solid #B5563C;border-radius:8px">
+        <strong>Key Finding:</strong> The LoRA variant achieves a higher mean aesthetic score (6.28 vs. 6.05) despite training fewer parameters, suggesting LoRA's constrained parameter space regularizes reward optimization. Both variants produce comparable CLIP-T (~0.23) and steady-state latency (~1,190ms). The "dog in a park" prompt shows the largest LoRA improvement (6.78 vs. 5.12).
+    </div>
+
+    <h4 class="reveal" style="margin-top:1.5rem">DDPO Generated Samples &mdash; No-LoRA (full U-Net RL)</h4>
+    <div class="reveal img-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem">
+        <div><img src="images/ddpo/nolora/p000_seed42.png" alt="No-LoRA portrait"><div class="img-label">portrait</div></div>
+        <div><img src="images/ddpo/nolora/p001_seed42.png" alt="No-LoRA landscape"><div class="img-label">landscape</div></div>
+        <div><img src="images/ddpo/nolora/p002_seed42.png" alt="No-LoRA dog park"><div class="img-label">dog in park</div></div>
+        <div><img src="images/ddpo/nolora/p003_seed42.png" alt="No-LoRA city neon"><div class="img-label">city neon</div></div>
+    </div>
+
+    <h4 class="reveal" style="margin-top:1.5rem">DDPO Generated Samples &mdash; LoRA</h4>
+    <div class="reveal img-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem">
+        <div><img src="images/ddpo/lora/p000_seed42.png" alt="LoRA portrait"><div class="img-label">portrait</div></div>
+        <div><img src="images/ddpo/lora/p001_seed42.png" alt="LoRA landscape"><div class="img-label">landscape</div></div>
+        <div><img src="images/ddpo/lora/p002_seed42.png" alt="LoRA dog park"><div class="img-label">dog in park</div></div>
+        <div><img src="images/ddpo/lora/p003_seed42.png" alt="LoRA city neon"><div class="img-label">city neon</div></div>
+    </div>
+</div>
+</section>
+
+<!-- ═══ Comparison ═══ -->
+<section id="comparison">
+<div class="container">
+    <h2 class="reveal">Method Comparison</h2>
+
+    <div class="reveal">
+        <table>
+            <thead><tr><th>Property</th><th>DreamBooth</th><th>LoRA</th><th>Textual Inv.</th><th>Custom Diff.</th><th>LCM</th><th>DDPO</th></tr></thead>
+            <tbody>
+                <tr><td><strong>What's trained</strong></td><td>Entire U-Net</td><td>Low-rank adapters</td><td>Embedding only</td><td>Cross-attn K,V + token</td><td>Student model</td><td>U-Net (RL)</td></tr>
+                <tr><td><strong>Trainable params</strong></td><td>~860M</td><td>~1.6-6.4M</td><td>~768-6,144</td><td>~57M (~2%)</td><td>Full model</td><td>Full model</td></tr>
+                <tr><td><strong>Storage</strong></td><td>~3.4 GB</td><td>~3 MB</td><td>~3-24 KB</td><td>~75 MB</td><td>~3.4 GB</td><td>~3.4 GB</td></tr>
+                <tr><td><strong>Best CLIP-T</strong></td><td>0.274</td><td>0.249</td><td class="best">0.277</td><td>0.258</td><td>0.252</td><td>0.232</td></tr>
+                <tr><td><strong>Best CLIP-I</strong></td><td class="best">0.845</td><td>N/A</td><td>0.857</td><td>0.741</td><td>N/A*</td><td>N/A*</td></tr>
+                <tr><td><strong>Best DINO-I</strong></td><td>0.588</td><td>N/A</td><td class="best">0.690</td><td>0.081</td><td>N/A*</td><td>N/A*</td></tr>
+                <tr><td><strong>Aesthetic</strong></td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td class="best">6.28</td></tr>
+                <tr><td><strong>Latency</strong></td><td>2,913ms</td><td>835ms</td><td>613ms</td><td>644ms</td><td class="best">108ms</td><td>1,187ms</td></tr>
+                <tr><td><strong>Inference</strong></td><td>Normal</td><td>Normal (merged)</td><td>Normal</td><td>Normal</td><td>~27&times; faster</td><td>Normal (50 steps)</td></tr>
+                <tr><td><strong>Multi-concept</strong></td><td>No</td><td>Additive</td><td>No</td><td><strong>Native</strong></td><td>No</td><td>No</td></tr>
+            </tbody>
+        </table>
+        <p style="font-size:0.85rem;color:#9A948C">* LCM and DDPO generate generic images (no subject); CLIP-I/DINO-I not applicable.</p>
+    </div>
+
+    <h3 class="reveal" style="margin-top:2rem">The Fidelity&ndash;Efficiency Spectrum</h3>
+    <div class="spectrum reveal">
+        <div class="spectrum-line"></div>
+        <div class="spectrum-dot" style="left:10%;background:#7c3aed"></div>
+        <div class="spectrum-label" style="left:10%"><strong>DreamBooth</strong></div>
+        <div class="spectrum-sublabel" style="left:10%">~860M | ~3.4 GB</div>
+        <div class="spectrum-dot" style="left:35%;background:#fb923c"></div>
+        <div class="spectrum-label" style="left:35%"><strong>Custom Diff.</strong></div>
+        <div class="spectrum-sublabel" style="left:35%">~57M | ~75 MB</div>
+        <div class="spectrum-dot" style="left:60%;background:#3b82f6"></div>
+        <div class="spectrum-label" style="left:60%"><strong>LoRA</strong></div>
+        <div class="spectrum-sublabel" style="left:60%">~1.6-6.4M | ~3 MB</div>
+        <div class="spectrum-dot" style="left:85%;background:#10b981"></div>
+        <div class="spectrum-label" style="left:85%"><strong>Textual Inv.</strong></div>
+        <div class="spectrum-sublabel" style="left:85%">~768-6K | ~3-24 KB</div>
+    </div>
+
+    <div class="insight reveal" style="margin-top:2rem">
+        <p><strong>Surprising finding:</strong> Textual Inversion &mdash; the simplest and most lightweight method &mdash; achieved the highest CLIP-I (0.857) and DINO-I (0.690) across all experiments. The frozen model acts as a powerful regularizer, preventing the overfitting that can plague full fine-tuning approaches.</p>
+        <p style="margin-top:0.8rem"><strong>Speed champion:</strong> LCM reduces inference from 30 steps to just 4, achieving a 27&times; speedup (108ms vs 2,913ms). For Custom Diffusion, training only K and V projections outperforms training all cross-attention parameters &mdash; less can be more.</p>
+        <p style="margin-top:0.8rem"><strong>RL reward optimization:</strong> DDPO with LoRA achieves a higher aesthetic score (6.28) than full U-Net RL fine-tuning (6.05), demonstrating that constrained parameter spaces can regularize reward-driven optimization.</p>
+    </div>
+</div>
+</section>
+
+<!-- ═══ Footer ═══ -->
+<footer>
+<div class="container">
+    <p>Meghana Nanuvala &middot; Independent Study under <a href="https://luddy.indianapolis.iu.edu/people/mohammad-al-hasan.html" target="_blank">Prof. Mohammad Al Hasan</a> &middot; Indiana University &middot; April 2026</p>
+    <p>Built with HuggingFace Diffusers &middot; Stable Diffusion v1.5 &middot; NVIDIA H100 &middot; IU Quartz HPC</p>
+    <p style="margin-top:1rem"><a href="https://huggingface.co/docs/diffusers/training/lcm_distill" target="_blank">HuggingFace Diffusers LCM Docs</a> &middot; <a href="https://arxiv.org/abs/2208.12242" target="_blank">DreamBooth Paper</a> &middot; <a href="https://arxiv.org/abs/2106.09685" target="_blank">LoRA Paper</a> &middot; <a href="https://arxiv.org/abs/2208.01618" target="_blank">Textual Inversion Paper</a> &middot; <a href="https://arxiv.org/abs/2212.04488" target="_blank">Custom Diffusion Paper</a></p>
+</div>
+</footer>
+
+<!-- ═══ JavaScript ═══ -->
+<script>
+// ── Tab switching ────────────────────────────────────────────────
+function showTab(id) {
+    document.querySelectorAll('#methods .tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#methods .tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    event.target.classList.add('active');
+}
+
+function showArchTab(id) {
+    document.querySelectorAll('#architectures .tab-content').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#architectures .tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    event.target.classList.add('active');
+}
+
+// ── Scroll reveal ────────────────────────────────────────────────
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            // Animate bars when visible
+            entry.target.querySelectorAll('.bar-fill').forEach(bar => {
+                bar.style.width = bar.dataset.width;
+            });
+        }
+    });
+}, { threshold: 0.1 });
+reveals.forEach(el => observer.observe(el));
+
+// ── Staggered card animations ────────────────────────────────────
+document.querySelectorAll('.method-card').forEach((card, i) => {
+    card.style.transitionDelay = (i * 0.1) + 's';
+});
+
+// Nav stays fixed and always visible
+</script>
+
+</body>
+</html>
