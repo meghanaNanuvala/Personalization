@@ -1169,6 +1169,10 @@ footer a{color:#B5563C}
         </div>
     </div>
 
+    <div class="reveal" style="margin-top:1.5rem;padding:1.2rem;background:#FFF8F0;border-left:4px solid #B5563C;border-radius:8px">
+        <strong>Key Finding:</strong> Lower &lambda; (0.25) yields the highest CLIP-T (0.274) and DINO-I (0.588), letting the model capture subject-specific structural details. &lambda; = 0.75 maximizes CLIP-I (0.845), preserving pixel-level visual characteristics. &lambda; = 1.0 causes over-regularization with DINO-I dropping to 0.462. The sweet spot is &lambda; &isin; [0.50, 0.75].
+    </div>
+
     <!-- LoRA Results -->
     <h3 class="reveal" style="margin-top:3rem">LoRA: Effect of Rank</h3>
     <div class="reveal">
@@ -1206,6 +1210,10 @@ footer a{color:#B5563C}
         </div>
     </div>
 
+    <div class="reveal" style="margin-top:1.5rem;padding:1.2rem;background:#FFF8F0;border-left:4px solid #B5563C;border-radius:8px">
+        <strong>Key Finding:</strong> Rank 4 achieves the highest mean CLIP-T (0.249) with only ~1.6M trainable parameters. Rank 8 performs comparably (0.244) and outperforms on some prompts, suggesting prompt-dependent optimal capacity. Rank 16 suffers mode collapse, producing black/collapsed outputs (mean CLIP-T drops to 0.183). Rank 4&ndash;8 is optimal; increasing rank beyond the effective dimensionality of the style manifold is counterproductive.
+    </div>
+
     <!-- TI Results -->
     <h3 class="reveal" style="margin-top:3rem">Textual Inversion: Effect of Number of Vectors</h3>
     <div class="reveal">
@@ -1241,6 +1249,10 @@ footer a{color:#B5563C}
             <div><img src="images/ti/8vector_prompt2_seed42.png" alt="8v table"><div class="img-label">table</div></div>
             <div><img src="images/ti/8vector_prompt3_seed42.png" alt="8v garden"><div class="img-label">garden</div></div>
         </div>
+    </div>
+
+    <div class="reveal" style="margin-top:1.5rem;padding:1.2rem;background:#FFF8F0;border-left:4px solid #B5563C;border-radius:8px">
+        <strong>Key Finding:</strong> 1 vector (768 params) has insufficient capacity, yielding the lowest scores. 4 vectors peaks on CLIP-I (0.857); 8 vectors peaks on CLIP-T (0.277) and DINO-I (0.690). Remarkably, with only ~3&ndash;24 KB of storage, Textual Inversion achieves competitive or superior CLIP-I and DINO-I compared to DreamBooth's ~3.4 GB &mdash; the frozen model acts as a powerful regularizer.
     </div>
 
     <!-- ── Custom Diffusion Results ── -->
@@ -1350,10 +1362,6 @@ footer a{color:#B5563C}
         <p style="font-size:0.85rem;color:#9A948C">* First image includes GPU warmup overhead (varies across runs).</p>
     </div>
 
-    <div class="reveal" style="margin-top:1.5rem;padding:1.2rem;background:#FFF8F0;border-left:4px solid #B5563C;border-radius:8px">
-        <strong>Key Finding:</strong> The LoRA variant achieves a higher mean aesthetic score (6.28 vs. 6.05) despite training fewer parameters, suggesting LoRA's constrained parameter space regularizes reward optimization. Both variants produce comparable CLIP-T (~0.23) and steady-state latency (~1,190ms). The "dog in a park" prompt shows the largest LoRA improvement (6.78 vs. 5.12).
-    </div>
-
     <h4 class="reveal" style="margin-top:1.5rem">DDPO Generated Samples &mdash; No-LoRA (full U-Net RL)</h4>
     <div class="reveal img-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:1rem">
         <div><img src="images/ddpo/nolora/p000_seed42.png" alt="No-LoRA portrait"><div class="img-label">portrait</div></div>
@@ -1368,6 +1376,10 @@ footer a{color:#B5563C}
         <div><img src="images/ddpo/lora/p001_seed42.png" alt="LoRA landscape"><div class="img-label">landscape</div></div>
         <div><img src="images/ddpo/lora/p002_seed42.png" alt="LoRA dog park"><div class="img-label">dog in park</div></div>
         <div><img src="images/ddpo/lora/p003_seed42.png" alt="LoRA city neon"><div class="img-label">city neon</div></div>
+    </div>
+
+    <div class="reveal" style="margin-top:1.5rem;padding:1.2rem;background:#FFF8F0;border-left:4px solid #B5563C;border-radius:8px">
+        <strong>Key Finding:</strong> The LoRA variant achieves a higher mean aesthetic score (6.28 vs. 6.05) despite training fewer parameters, suggesting LoRA's constrained parameter space regularizes reward optimization. Both variants produce comparable CLIP-T (~0.23) and steady-state latency (~1,190ms). The "dog in a park" prompt shows the largest LoRA improvement (6.78 vs. 5.12).
     </div>
 </div>
 </section>
@@ -1426,7 +1438,7 @@ footer a{color:#B5563C}
 <div class="container">
     <p>Meghana Nanuvala &middot; Independent Study under <a href="https://luddy.indianapolis.iu.edu/people/mohammad-al-hasan.html" target="_blank">Prof. Mohammad Al Hasan</a> &middot; Indiana University &middot; April 2026</p>
     <p>Built with HuggingFace Diffusers &middot; Stable Diffusion v1.5 &middot; NVIDIA H100 &middot; IU Quartz HPC</p>
-    <p style="margin-top:1rem"><a href="https://huggingface.co/docs/diffusers/training/lcm_distill" target="_blank">HuggingFace Diffusers LCM Docs</a> &middot; <a href="https://arxiv.org/abs/2208.12242" target="_blank">DreamBooth Paper</a> &middot; <a href="https://arxiv.org/abs/2106.09685" target="_blank">LoRA Paper</a> &middot; <a href="https://arxiv.org/abs/2208.01618" target="_blank">Textual Inversion Paper</a> &middot; <a href="https://arxiv.org/abs/2212.04488" target="_blank">Custom Diffusion Paper</a></p>
+    <p style="margin-top:1rem"><a href="https://huggingface.co/docs/diffusers/training/text_inversion" target="_blank">HuggingFace Diffusers Training Docs</a></p>
 </div>
 </footer>
 
